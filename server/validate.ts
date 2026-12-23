@@ -46,3 +46,27 @@ export const newId = (prefix: IdPrefix): string =>
 /** A prefixed id such as "d_x1" (device), "s_a" (system) or "r_p1" (reminder). */
 export const isId = (value: unknown, prefix: IdPrefix): value is string =>
   isString(value) && new RegExp(`^${prefix}_[A-Za-z0-9]{1,32}$`).test(value);
+
+// The fields of a device (P15): checked on save and again before a value is used.
+
+/** A host name or an IP address that is safe to hand to ping or ssh: it never starts with "-". */
+export const isHostName = (value: unknown): value is string =>
+  isString(value) && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(value);
+
+const OCTET = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const IPV4 = new RegExp(`^(${OCTET}\\.){3}${OCTET}$`);
+
+export const isIpv4 = (value: unknown): value is string => isString(value) && IPV4.test(value);
+
+/** Six hex pairs with colons. */
+export const isMac = (value: unknown): value is string =>
+  isString(value) && /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$/.test(value);
+
+export const isSshUser = (value: unknown): value is string =>
+  isString(value) && /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/.test(value);
+
+export const isPort = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 65535;
+
+export const isBootEntry = (value: unknown): value is string =>
+  isString(value) && /^[A-Za-z0-9._:-]{1,80}$/.test(value);

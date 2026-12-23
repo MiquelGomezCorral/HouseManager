@@ -15,6 +15,12 @@ const variants = {
 
 export type ButtonVariant = keyof typeof variants;
 
+/** What every button is shaped like. The "after" grows the touch target to 40 px, not the button. */
+export const buttonShape =
+  'relative inline-flex items-center justify-center gap-1.75 rounded-control border bg-(--fill) text-small font-strong whitespace-nowrap pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[4px]';
+/** The look of a button that cannot be used. */
+export const offLook = 'border-transparent text-muted [--fill:var(--color-soft)]';
+
 type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant;
   /** "lg" is for dialog footers. */
@@ -49,13 +55,14 @@ export function Button({
       aria-busy={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : onClick}
       className={cx(
-        'relative inline-flex shrink-0 items-center justify-center gap-1.75 rounded-control border bg-(--fill) text-small font-strong whitespace-nowrap',
-        // Grows the touch target to 40 px without growing the button.
-        'pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[4px]',
+        buttonShape,
+        'shrink-0',
         size === 'lg' ? 'min-h-tap min-w-29' : 'min-h-control',
         children === undefined ? 'w-control' : 'px-3',
         off
-          ? cx('border-transparent text-muted', bare ? '[--fill:transparent]' : '[--fill:var(--color-soft)]')
+          ? bare
+            ? 'border-transparent text-muted [--fill:transparent]'
+            : offLook
           : cx(variants[variant], 'hover:bg-[color-mix(in_srgb,var(--fill),var(--color-ink)_9%)]'),
         busy && 'cursor-progress',
         className,

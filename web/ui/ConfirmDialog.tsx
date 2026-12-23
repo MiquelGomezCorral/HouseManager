@@ -22,10 +22,18 @@ export function ConfirmDialog(props: {
       onClose={props.onClose}
       title={props.title}
       error={props.error}
+      busy={props.busy}
       footer={
         <>
           {/* The focus is here, so this reads the consequence out. */}
-          <Button variant="quiet" size="lg" onClick={props.onClose} aria-describedby={textId} data-autofocus>
+          <Button
+            variant="quiet"
+            size="lg"
+            onClick={props.onClose}
+            disabled={props.busy}
+            aria-describedby={textId}
+            data-autofocus
+          >
             Cancel
           </Button>
           <Button variant="danger" size="lg" icon={props.icon} busy={props.busy} onClick={props.onConfirm}>

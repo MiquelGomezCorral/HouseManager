@@ -22,6 +22,13 @@ export function useBackOnline(
   }, [unreachable, setFailure]);
 }
 
+/** A plain read of the API, for what the polled state does not carry. */
+export async function read<T>(path: string): Promise<T> {
+  const response = await fetch(path, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`The server answered ${response.status}.`);
+  return (await response.json()) as T;
+}
+
 /**
  * A request that changes something. Resolves with the server's answer; otherwise throws an
  * Error whose message can be shown. The state is fetched again either way.
@@ -71,9 +78,7 @@ export function useAppState(): Poll {
       running = true;
       again = false;
       try {
-        const response = await fetch('/api/state', { signal: AbortSignal.timeout(8000) });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const state = (await response.json()) as AppState;
+        const state = await read<AppState>('/api/state');
         if (!stopped) setPoll({ state, unreachable: false });
       } catch {
         if (!stopped) setPoll((last) => ({ state: last.state, unreachable: true }));

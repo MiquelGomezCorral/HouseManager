@@ -1,8 +1,22 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { buttonShape, offLook } from './Button.tsx';
 import { cx } from './cx.ts';
 
-/** Plain text that explains itself on hover, on focus and on a tap. Escape hides it. */
-export function Tooltip({ text, label, children }: { text: string; label?: string; children: ReactNode }) {
+/**
+ * Plain text that explains itself on hover, on focus and on a tap. Escape hides it.
+ * With disabledButton it looks like a button that cannot be used, and the text says why.
+ */
+export function Tooltip({
+  text,
+  label,
+  disabledButton = false,
+  children,
+}: {
+  text: string;
+  label?: string;
+  disabledButton?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
   // Opened by a click: a tap gives no hover and, on iOS, no focus.
@@ -47,11 +61,18 @@ export function Tooltip({ text, label, children }: { text: string; label?: strin
         type="button"
         aria-label={label}
         aria-describedby={id}
+        // aria-disabled, not disabled: it must still take the pointer and the focus.
+        aria-disabled={disabledButton || undefined}
         onClick={() => {
           setPinned(!pinned);
           setDismissed(pinned);
         }}
-        className="inline-flex min-h-control cursor-help! items-center gap-1.75 rounded-control px-2 text-small whitespace-nowrap text-muted [&>svg]:size-4.25"
+        className={cx(
+          'min-h-control w-full cursor-help! px-3 [&>svg]:size-4.25',
+          disabledButton
+            ? cx(buttonShape, offLook)
+            : 'inline-flex items-center justify-center gap-1.75 rounded-control text-small whitespace-nowrap text-muted',
+        )}
       >
         {children}
       </button>

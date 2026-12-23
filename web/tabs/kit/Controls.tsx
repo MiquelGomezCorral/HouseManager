@@ -130,12 +130,17 @@ export function Controls() {
             <EyeIcon aria-hidden />
             Watch only
           </Tooltip>
+          <Tooltip disabledButton text="Power control is not available yet.">
+            <PowerIcon aria-hidden />
+            Turn off
+          </Tooltip>
         </Line>
         <ul className="max-w-88">
           <StatusLine state="ok" name="Tailscale" value="tower" result="12 s ago" />
           <StatusLine state="failed" name="LAN" value="192.0.2.10" result="failed" />
           <StatusLine state="retrying" name="Tailscale" value="a-very-long-address-name.example.invalid" result="retrying" />
           <StatusLine state="off" name="LAN" value="" result="not configured" />
+          <StatusLine state="checking" name="LAN" value="192.0.2.10" result="checking" />
         </ul>
       </Demo>
 

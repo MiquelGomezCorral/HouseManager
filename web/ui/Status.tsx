@@ -1,6 +1,7 @@
 // State marks. Each state has its own shape, so none depends on colour alone.
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react/ArrowsClockwise';
 import { CheckCircleIcon } from '@phosphor-icons/react/CheckCircle';
+import { CircleDashedIcon } from '@phosphor-icons/react/CircleDashed';
 import { MinusCircleIcon } from '@phosphor-icons/react/MinusCircle';
 import { XCircleIcon } from '@phosphor-icons/react/XCircle';
 import type { ReactNode } from 'react';
@@ -66,6 +67,7 @@ const lines = {
   failed: { Icon: XCircleIcon, weight: 'fill', mark: 'text-down-text', result: 'text-down-text' },
   retrying: { Icon: ArrowsClockwiseIcon, weight: 'bold', mark: 'text-pending-text', result: 'text-pending-text' },
   off: { Icon: MinusCircleIcon, weight: 'fill', mark: 'text-muted', result: 'text-muted' },
+  checking: { Icon: CircleDashedIcon, weight: 'bold', mark: 'text-muted', result: 'text-muted' },
 } as const;
 
 /** One line of a status list, such as a route: mark, name, value and result. */
@@ -79,7 +81,9 @@ export function StatusLine(props: {
   return (
     <li className="grid min-h-4.75 grid-cols-[0.875rem_3.625rem_minmax(0,1fr)_auto] items-center gap-x-1.75 text-meta tabular-nums">
       <Icon aria-hidden weight={weight} className={cx('size-3.5', mark)} />
-      <span className="font-strong">{props.name}</span>
+      <span className="truncate font-strong" title={props.name}>
+        {props.name}
+      </span>
       <span className="truncate text-muted" title={props.value}>
         {props.value}
       </span>

@@ -1,13 +1,17 @@
-import { type KeyboardEvent, type RefObject, type ToggleEvent, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, type ToggleEvent, useRef } from 'react';
+import { cx } from './cx.ts';
 
-export type MenuItem = { label: string; hint?: string; disabled?: boolean; onSelect: () => void };
+export type MenuItem = { label: string; hint?: ReactNode; disabled?: boolean; onSelect: () => void };
 
-function place(menu: HTMLElement, anchor: HTMLElement) {
+function place(menu: HTMLElement, anchor: HTMLElement, wide: boolean) {
   const at = anchor.getBoundingClientRect();
   const below = at.bottom + 6;
   const fits = below + menu.offsetHeight <= window.innerHeight - 8;
   const top = fits ? below : at.top - 6 - menu.offsetHeight;
-  const left = Math.min(at.right, window.innerWidth - 8) - menu.offsetWidth;
+  // A wide menu belongs to a trigger at the left of its form, and stays on that side.
+  const left = wide
+    ? Math.min(at.left, window.innerWidth - 8 - menu.offsetWidth)
+    : Math.min(at.right, window.innerWidth - 8) - menu.offsetWidth;
   menu.style.top = `${Math.max(8, top)}px`;
   menu.style.left = `${Math.max(8, left)}px`;
 }
@@ -22,6 +26,8 @@ export function Menu(props: {
   items: MenuItem[];
   anchor: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
+  /** For items whose hint is as long as an address. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const enabled = () =>
@@ -32,15 +38,21 @@ export function Menu(props: {
     props.onOpenChange(open);
     if (!open) return;
     const menu = ref.current!;
-    place(menu, props.anchor.current!);
+    place(menu, props.anchor.current!, !!props.wide);
     menu.style.visibility = '';
     enabled()[0]?.focus();
-    // The menu is fixed to the window, so it closes when the page scrolls under it.
+    // The menu is fixed to the window, so it closes when the page scrolls under it, though
+    // not when its own long list does.
+    const scrolled = new AbortController();
     window.addEventListener(
       'scroll',
-      // By then the menu may be closed, or gone with its row.
-      () => menu.matches(':popover-open') && menu.togglePopover(false),
-      { capture: true, once: true },
+      (scroll) => {
+        if (menu.contains(scroll.target as Node)) return;
+        scrolled.abort();
+        // By then the menu may be closed, or gone with its row.
+        if (menu.matches(':popover-open')) menu.togglePopover(false);
+      },
+      { capture: true, signal: scrolled.signal },
     );
   }
 
@@ -69,11 +81,15 @@ export function Menu(props: {
       }}
       onToggle={onToggle}
       onKeyDown={onKeyDown}
-      className="fixed inset-auto m-0 w-45 rounded-card border border-border bg-raised p-1 text-ink shadow-menu"
+      className={cx(
+        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] overflow-y-auto rounded-card border border-border bg-raised p-1 text-ink shadow-menu',
+        props.wide ? 'w-72 max-w-[calc(100vw-1rem)]' : 'w-45',
+      )}
     >
-      {props.items.map((item) => (
+      {props.items.map((item, index) => (
         <button
-          key={item.label}
+          // Two machines can share a label.
+          key={`${index} ${item.label}`}
           type="button"
           role="menuitem"
           tabIndex={-1}

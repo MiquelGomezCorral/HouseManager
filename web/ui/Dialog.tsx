@@ -27,12 +27,15 @@ export function Dialog(props: {
   note?: string;
   /** Such as a fixed height, for a form that must not change it. Never higher than the window. */
   className?: string;
+  /** An action is running and its answer closes the dialog: onClose() is not called meanwhile. */
+  busy?: boolean;
   footer: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const oneLine = props.note !== undefined;
+  const close = () => !props.busy && props.onClose();
 
   // A layout effect, so a dialog that is unmounted closes while still on the page and the
   // browser can give the focus back.
@@ -56,13 +59,13 @@ export function Dialog(props: {
         if (event.currentTarget.querySelector(':popover-open')) return;
         event.preventDefault();
         // A held key must not ask and discard in one go.
-        if (!event.repeat) props.onClose();
+        if (!event.repeat) close();
       }}
       // A close request with no key, such as the back gesture of a phone.
       onCancel={(event) => {
         if (event.target !== event.currentTarget || !event.cancelable) return;
         event.preventDefault();
-        props.onClose();
+        close();
       }}
       onClose={(event) => {
         const dialog = event.currentTarget;
@@ -70,11 +73,13 @@ export function Dialog(props: {
         // the dialog open again, and must not close anything.
         if (event.target !== dialog || dialog.open) return;
         dialog.showModal();
-        props.onClose();
+        close();
       }}
       className={cx(
         // A container, so the part that scrolls can measure its scrollbar.
         '@container m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-border bg-raised text-ink shadow-dialog open:flex',
+        // The box itself takes the focus after a click on a dimmed button, and needs no ring.
+        'outline-none',
         // The page behind must not scroll.
         'overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim',
         props.wide ? 'max-w-[34.375rem]' : 'max-w-[27.9375rem]',
@@ -89,7 +94,10 @@ export function Dialog(props: {
           variant="plain"
           aria-label="Close"
           icon={<XIcon />}
-          onClick={props.onClose}
+          onClick={close}
+          disabled={props.busy}
+          // A plain button is muted already, so off has to fade it.
+          className="disabled:opacity-40"
         />
       </div>
       <div className="min-h-0 grow scroll-py-2 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]">

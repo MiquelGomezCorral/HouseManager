@@ -1,0 +1,563 @@
+// The one dialog that adds and edits a device (P32), with "Pick from the network" (P35).
+import { PlusIcon } from '@phosphor-icons/react/Plus';
+import { TrashIcon } from '@phosphor-icons/react/Trash';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import {
+  type Device,
+  type DeviceInput,
+  deviceProblems,
+  type DeviceView,
+  FIELD,
+  type NetworkView,
+  OS,
+  systemField,
+} from '../../../server/devices-types.ts';
+import { Button } from '../../ui/Button.tsx';
+import { Dialog } from '../../ui/Dialog.tsx';
+import { SelectField, TextAreaField, TextField } from '../../ui/Field.tsx';
+import { FormGroup } from '../../ui/FormGroup.tsx';
+import type { MenuItem } from '../../ui/Menu.tsx';
+import { MenuButton } from '../../ui/MenuButton.tsx';
+import { Segmented } from '../../ui/Segmented.tsx';
+import { StatusDot } from '../../ui/Status.tsx';
+import { useDiscard } from '../../ui/useDiscard.ts';
+import { KINDS } from './words.ts';
+
+type SystemDraft = {
+  /** Only for React: stays the same while the form is open. */
+  key: string;
+  id?: string;
+  label: string;
+  address: string;
+  os: keyof typeof OS;
+  sshUser: string;
+  sshPort: string;
+  bootEntry: string;
+};
+
+type Draft = {
+  name: string;
+  kind: string;
+  lanIp: string;
+  mac: string;
+  systems: SystemDraft[];
+  on: string;
+  off: string;
+  hardware: Device['hardware'];
+  note: string;
+};
+
+const HARDWARE = [
+  ['cpu', 'CPU', '8 cores'],
+  ['ram', 'RAM', '32 GB'],
+  ['gpu', 'GPU', 'Built in'],
+  ['disks', 'Disks', '1 TB SSD'],
+] as const;
+
+const blankSystem = (key: string, os: SystemDraft['os']): SystemDraft => ({
+  key,
+  label: '',
+  address: '',
+  os,
+  sshUser: '',
+  sshPort: '',
+  bootEntry: '',
+});
+
+function draftOf(device: DeviceView | undefined): Draft {
+  const systems = device?.systems.map((system) => ({
+    key: system.id,
+    id: system.id,
+    label: system.label,
+    address: system.address,
+    os: system.os,
+    sshUser: system.sshUser ?? '',
+    sshPort: system.sshPort?.toString() ?? '',
+    bootEntry: system.bootEntry ?? '',
+  }));
+  return {
+    name: device?.name ?? '',
+    kind: device?.kind ?? '',
+    lanIp: device?.lanIp ?? '',
+    mac: device?.mac ?? '',
+    systems: systems?.length ? systems : [blankSystem('new', 'linux')],
+    on: device?.power.on.method ?? 'none',
+    off: device?.power.off.method ?? 'none',
+    hardware: device?.hardware ?? { cpu: '', ram: '', gpu: '', disks: '' },
+    note: device?.note ?? '',
+  };
+}
+
+function inputOf(draft: Draft): DeviceInput {
+  const optional = (text: string) => text.trim() || null;
+  return {
+    name: draft.name.trim(),
+    kind: draft.kind,
+    lanIp: optional(draft.lanIp),
+    mac: optional(draft.mac),
+    systems: draft.systems.map(({ key: _key, sshPort, ...system }) => ({
+      ...system,
+      label: system.label.trim(),
+      address: system.address.trim(),
+      sshUser: optional(system.sshUser),
+      // Text that is no number becomes NaN, which the check refuses.
+      sshPort: sshPort.trim() ? Number(sshPort) : null,
+      bootEntry: optional(system.bootEntry),
+    })),
+    power: { on: { method: draft.on }, off: { method: draft.off } },
+    hardware: draft.hardware,
+    note: draft.note,
+  };
+}
+
+/** Names that are not prose: no correction and no capital letter from the keyboard. */
+const exact = { autoCapitalize: 'none', autoComplete: 'off', autoCorrect: 'off', spellCheck: false } as const;
+
+/** A "Pick from the network" list under a field, or why there is none. */
+function Pick(props: {
+  /** undefined while it loads, null when it cannot be read. */
+  items: MenuItem[] | null | undefined;
+  what: string;
+  unavailable: string;
+  empty: string;
+}) {
+  const { items } = props;
+
+  if (!items?.length) {
+    const why = items === undefined ? 'Reading the network…' : items === null ? props.unavailable : props.empty;
+    // As tall as the button that takes its place, so the fields below stay where they are.
+    return <p className="mt-0.5 flex min-h-control items-center text-meta text-muted">{why}</p>;
+  }
+  return (
+    <MenuButton
+      variant="ghost"
+      aria-label={`Pick from the network: ${props.what}`}
+      className="-ms-3 mt-0.5"
+      menuLabel={props.what}
+      items={items}
+      wide
+    >
+      Pick from the network
+    </MenuButton>
+  );
+}
+
+export function DeviceForm(props: {
+  /** Missing for a new device. */
+  device?: DeviceView;
+  save: (input: DeviceInput) => Promise<unknown>;
+  loadNetwork: () => Promise<NetworkView>;
+  onClose: () => void;
+}) {
+  const { device, loadNetwork } = props;
+  const [draft, setDraft] = useState(() => draftOf(device));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [refusal, setRefusal] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  /** undefined while it loads, null when it cannot be read. */
+  const [network, setNetwork] = useState<NetworkView | null>();
+  const discard = useDiscard(props.onClose);
+  const form = useRef<HTMLFormElement>(null);
+  const formId = useId();
+  const added = useRef(0);
+  const addSystem = useRef<HTMLButtonElement>(null);
+
+  // Read once when the dialog opens, never with the poll (P35).
+  useEffect(() => {
+    let stale = false;
+    loadNetwork().then(
+      (found) => !stale && setNetwork(found),
+      () => !stale && setNetwork(null),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [loadNetwork]);
+
+  const count = draft.systems.length;
+  const first = draft.systems[0];
+  const ssh = draft.off === 'ssh';
+  const set = (change: Partial<Draft>) => setDraft((before) => ({ ...before, ...change }));
+  const setSystem = (index: number, change: Partial<SystemDraft>) =>
+    setDraft((before) => ({
+      ...before,
+      systems: before.systems.map((system, at) => (at === index ? { ...system, ...change } : system)),
+    }));
+
+  /** Leaving SSH hides its fields: a value there that fails its rule would block the save unseen. */
+  function changeOff(off: string) {
+    if (off === 'ssh') return set({ off });
+    const problems = deviceProblems(inputOf({ ...draft, off }), device?.isHost);
+    const bad = new Set(problems.map((problem) => problem.field));
+    const kept = (field: string, index: number, value: string) =>
+      bad.has(systemField(field, index, count)) ? '' : value;
+    set({
+      off,
+      systems: draft.systems.map((system, index) => ({
+        ...system,
+        sshUser: kept(FIELD.sshUser, index, system.sshUser),
+        sshPort: kept(FIELD.sshPort, index, system.sshPort),
+        bootEntry: kept(FIELD.bootEntry, index, system.bootEntry),
+      })),
+    });
+  }
+
+  /** What a picked value changes; a pick is typing, too. */
+  const picked = (fields: string[]) => {
+    discard.edited();
+    setErrors((before) => Object.fromEntries(Object.entries(before).filter(([name]) => !fields.includes(name))));
+  };
+
+  /** Puts each problem at its field and the focus on the first one. */
+  function show(problems: { field: string; message: string }[]) {
+    const found: Record<string, string> = {};
+    for (const { field, message } of problems) found[field] ??= message;
+    flushSync(() => {
+      setErrors(found);
+      setRefusal(undefined);
+    });
+    const invalid = form.current!.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    // No field on screen for it, so it goes above the buttons.
+    else setRefusal(`${problems[0].field}: ${problems[0].message}`);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+    if (discard.asking) discard.edited();
+    const input = inputOf(draft);
+    const problems = deviceProblems(input, device?.isHost);
+    if (problems.length > 0) return show(problems);
+
+    setSaving(true);
+    setRefusal(undefined);
+    // The form turns inert while the request runs, which takes the focus from its field.
+    const focused = document.activeElement as HTMLElement | null;
+    try {
+      await props.save(input);
+      props.onClose();
+    } catch (error) {
+      flushSync(() => setSaving(false));
+      if (document.activeElement === document.body) focused?.focus();
+      const { message } = error as Error;
+      // A refusal names its field: "LAN IP: Use an IPv4 address…".
+      const [, field, text] = /^([^:]+): (.+)$/s.exec(message) ?? [];
+      if (field) show([{ field, message: text }]);
+      else setRefusal(message);
+    }
+  }
+
+  // While a save runs, its answer decides: the dialog neither closes nor asks.
+  const leave = () => {
+    if (!saving) discard.leave();
+  };
+
+  const tailscale = (index: number): MenuItem[] | null | undefined =>
+    network &&
+    (network.tailscale?.map((machine) => ({
+      label: machine.address,
+      hint: machine.online ? (
+        <span className="inline-flex items-center gap-1 text-ok-text">
+          <StatusDot status="up" small />
+          online
+        </span>
+      ) : (
+        'offline'
+      ),
+      onSelect: () => {
+        const name = draft.name.trim() ? draft.name : machine.address;
+        setSystem(index, { address: machine.address });
+        set({ name });
+        picked([systemField(FIELD.address, index, count), FIELD.name]);
+      },
+    })) ??
+      null);
+
+  const lan: MenuItem[] | null | undefined =
+    network &&
+    network.lan.map(({ ip, mac }) => ({
+      label: ip,
+      hint: mac,
+      onSelect: () => {
+        set({ lanIp: ip, mac });
+        picked([FIELD.lanIp, FIELD.mac]);
+      },
+    }));
+
+  /** The props every field needs: its name, error, value and change. */
+  const field = (name: string, value: string, onChange: (value: string) => void) => ({
+    name,
+    error: errors[name],
+    value,
+    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+  });
+
+  const address = (index: number, autoFocus = false) => {
+    const name = systemField(FIELD.address, index, count);
+    return (
+      <div className="col-span-full">
+        <TextField
+          {...exact}
+          {...field(name, draft.systems[index].address, (value) => setSystem(index, { address: value }))}
+          label={FIELD.address}
+          tag="required"
+          placeholder="tower or 192.0.2.10"
+          data-autofocus={autoFocus || undefined}
+        />
+        <Pick
+          items={tailscale(index)}
+          what={name}
+          unavailable="The Tailscale list is unavailable. Type the name."
+          empty="Tailscale lists no machine."
+        />
+      </div>
+    );
+  };
+
+  const system = (index: number) => {
+    const each = draft.systems[index];
+    const at = (name: string) => systemField(name, index, count);
+    return (
+      <>
+        {count > 1 && (
+          <TextField
+            {...field(`label ${index}`, each.label, (value) => setSystem(index, { label: value }))}
+            label="Name of this system"
+            tag="optional"
+            placeholder={OS[each.os]}
+          />
+        )}
+        <Segmented
+          label={FIELD.os}
+          options={[
+            { value: 'linux', label: OS.linux },
+            { value: 'windows', label: OS.windows },
+          ]}
+          value={each.os}
+          onChange={(os) => setSystem(index, { os })}
+        />
+        {index > 0 && address(index)}
+        {ssh && (
+          <>
+            <TextField
+              {...exact}
+              {...field(at(FIELD.sshUser), each.sshUser, (value) => setSystem(index, { sshUser: value }))}
+              label={FIELD.sshUser}
+              tag={count > 1 ? 'needed on one system' : 'required'}
+              placeholder="me"
+            />
+            <TextField
+              {...field(at(FIELD.sshPort), each.sshPort, (value) => setSystem(index, { sshPort: value }))}
+              label={FIELD.sshPort}
+              tag="optional"
+              inputMode="numeric"
+              placeholder="22"
+            />
+          </>
+        )}
+        {/* Only a second system is started through a boot entry. */}
+        {ssh && index > 0 && (
+          <TextField
+            {...exact}
+            {...field(at(FIELD.bootEntry), each.bootEntry, (value) => setSystem(index, { bootEntry: value }))}
+            label={FIELD.bootEntry}
+            tag="optional"
+            placeholder="osprober-efi-0000"
+            hint="Its boot menu entry, to start it from the first system"
+            className="col-span-full"
+          />
+        )}
+      </>
+    );
+  };
+
+  return (
+    <Dialog
+      onClose={leave}
+      title={device ? `Edit ${device.name}` : 'Add device'}
+      wide
+      // An old refusal goes while the next try runs.
+      error={saving ? undefined : refusal}
+      note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : ''}
+      footer={
+        <>
+          <Button variant="quiet" size="lg" onClick={leave} disabled={saving}>
+            {discard.asking ? 'Discard' : 'Cancel'}
+          </Button>
+          <Button variant="primary" size="lg" type="submit" form={formId} busy={saving}>
+            {saving ? 'Saving…' : device ? 'Save' : 'Add device'}
+          </Button>
+        </>
+      }
+    >
+      <form
+        ref={form}
+        id={formId}
+        noValidate
+        inert={saving}
+        onSubmit={submit}
+        // onChange, not onInput: a redraw on "input" would put a select back before it changes.
+        onChange={(event) => {
+          discard.edited();
+          const { name } = event.target as Element as HTMLInputElement;
+          setErrors(({ [name]: _fixed, ...others }) => others);
+        }}
+      >
+        <FormGroup legend="Device">
+          <TextField
+            {...field(FIELD.name, draft.name, (name) => set({ name }))}
+            label={FIELD.name}
+            tag="required"
+            placeholder="tower"
+            data-autofocus
+          />
+          <SelectField
+            {...field(FIELD.kind, draft.kind, (kind) => set({ kind }))}
+            label={FIELD.kind}
+            tag="required"
+            placeholder="Choose a kind…"
+            options={Object.entries(KINDS).map(([value, { label }]) => ({ value, label }))}
+          />
+        </FormGroup>
+
+        <FormGroup legend="Network">
+          {address(0)}
+          <div>
+            <TextField
+              {...exact}
+              {...field(FIELD.lanIp, draft.lanIp, (lanIp) => set({ lanIp }))}
+              label={FIELD.lanIp}
+              tag="optional"
+              placeholder="192.0.2.20"
+              hint="The list has devices this machine has seen recently."
+            />
+            <Pick
+              items={lan}
+              what={FIELD.lanIp}
+              unavailable="The list is unavailable."
+              empty="This machine has not seen a device recently."
+            />
+          </div>
+          <TextField
+            {...exact}
+            {...field(FIELD.mac, draft.mac, (mac) => set({ mac }))}
+            label={FIELD.mac}
+            tag={draft.on === 'wol' && !device?.isHost ? 'required' : 'optional'}
+            placeholder="02:00:00:00:00:01"
+            hint={device?.isHost ? undefined : 'Needed to turn it on with Wake-on-LAN'}
+          />
+        </FormGroup>
+
+        <FormGroup legend="Power">
+          {/* The host is never turned on from here, so its stored method stays as it is (P33). */}
+          {!device?.isHost && (
+            <SelectField
+              {...field(FIELD.on, draft.on, (on) => {
+                set({ on });
+                setErrors({});
+              })}
+              label={FIELD.on}
+              placeholder="Choose…"
+              options={[
+                { value: 'none', label: 'Nothing' },
+                { value: 'wol', label: 'Wake-on-LAN packet' },
+                // Only a settings file can hold it for now.
+                ...(draft.on === 'script' ? [{ value: 'script', label: 'Script' }] : []),
+              ]}
+            />
+          )}
+          <SelectField
+            {...field(FIELD.off, draft.off, (off) => {
+              changeOff(off);
+              setErrors({});
+            })}
+            label={FIELD.off}
+            placeholder="Choose…"
+            options={[
+              { value: 'none', label: 'Nothing' },
+              { value: 'ssh', label: 'Shutdown over SSH' },
+              ...(draft.off === 'script' ? [{ value: 'script', label: 'Script' }] : []),
+            ]}
+          />
+        </FormGroup>
+
+        {count === 1 ? (
+          <FormGroup legend="System">
+            {system(0)}
+            <div className="col-span-full">
+              <Button
+                ref={addSystem}
+                variant="ghost"
+                icon={<PlusIcon />}
+                className="-ms-3"
+                onClick={() => {
+                  discard.edited();
+                  const os = first.os === 'linux' ? 'windows' : 'linux';
+                  flushSync(() => {
+                    setErrors({});
+                    set({ systems: [first, blankSystem(`added ${++added.current}`, os)] });
+                  });
+                  // This button is gone: on to the new system's first field.
+                  form.current!.querySelector<HTMLElement>('[name="label 1"]')?.focus();
+                }}
+              >
+                Add another system (dual boot)
+              </Button>
+            </div>
+          </FormGroup>
+        ) : (
+          draft.systems.map((each, index) => (
+            <FormGroup key={each.key} legend={`System ${index + 1}${index === 0 ? ' (default)' : ''}`}>
+              {system(index)}
+              {index > 0 && (
+                <div className="col-span-full">
+                  <Button
+                    variant="ghost"
+                    icon={<TrashIcon />}
+                    className="-ms-3"
+                    onClick={() => {
+                      discard.edited();
+                      flushSync(() => {
+                        setErrors({});
+                        set({ systems: draft.systems.filter((other) => other.key !== each.key) });
+                      });
+                      // With one system left the add button is back; otherwise, the first one.
+                      (addSystem.current ?? form.current!.querySelector<HTMLElement>('[name="label 0"]'))?.focus();
+                    }}
+                  >
+                    Remove this system
+                  </Button>
+                </div>
+              )}
+            </FormGroup>
+          ))
+        )}
+
+        <FormGroup legend="Hardware and notes">
+          {HARDWARE.map(([part, label, placeholder]) => (
+            <TextField
+              key={part}
+              {...field(part, draft.hardware[part], (value) =>
+                set({ hardware: { ...draft.hardware, [part]: value } }),
+              )}
+              label={label}
+              tag="optional"
+              placeholder={placeholder}
+            />
+          ))}
+          <TextAreaField
+            name="note"
+            value={draft.note}
+            onChange={(event) => set({ note: event.target.value })}
+            label="Notes"
+            tag="optional"
+            placeholder="Where it is, what it is for, anything useful"
+            className="col-span-full"
+          />
+        </FormGroup>
+      </form>
+    </Dialog>
+  );
+}

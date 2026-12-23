@@ -23,5 +23,8 @@ services:
       - HM_WATCH_DOWN_S
       - HM_START_WINDOW_S
       - HM_LINE_TTL_S
+      - HM_TAILSCALE_SOCKET
     volumes:
       - ${HM_DATA_DIR:-./data}:/data
+      # "Pick from the network" reads the tailnet's machines through Tailscale's socket.
+      - /var/run/tailscale:/var/run/tailscale:ro
