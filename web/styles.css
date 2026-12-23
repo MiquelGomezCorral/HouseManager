@@ -81,8 +81,7 @@
   --shadow-dialog: 0 24px 60px -28px rgb(0 0 0 / 0.45);
 
   --breakpoint-sm: 37.5rem;
-  --container-wrap: 58.0625rem; /* 929px */
-  --container-page: 77.5rem; /* 1240px: a form page and the top bar */
+  --container-page: 77.5rem; /* 1240px: every page and the top bar */
 }
 
 @layer base {
@@ -96,6 +95,13 @@
   /* A form page has a bar at the bottom of the window: a focused field scrolls above it. */
   :root:has(.page-footer) {
     scroll-padding-bottom: 6rem;
+  }
+  /* On a phone every control is a 40 px target. */
+  @media (width < 37.5rem) {
+    :root {
+      --spacing-control: 2.5rem;
+      --spacing-tap: 2.5rem;
+    }
   }
   :root[data-theme='light'] {
     color-scheme: light;
@@ -168,12 +174,10 @@
   .row-device [data-mark='time'] {
     grid-area: time;
   }
-  /* A power control is as tall as the icon tile, and as wide as its column. */
+  /* A power control is as tall as the icon tile (on a phone, as a 40 px target), and as wide as
+     its column. */
   .row-device [data-part='action'] {
     --spacing-control: var(--spacing-tap);
-    @media (width < 37.5rem) {
-      --spacing-control: 2.125rem;
-    }
   }
   .row-device [data-part='action'] > * {
     flex-grow: 1;
@@ -222,7 +226,7 @@
         '. detail action'
         / 2.5rem minmax(0, 1fr) auto;
       /* Keeps "Manage" clear of the page link's 40 px touch area. */
-      @media (pointer: coarse) {
+      @media (pointer: coarse), (width < 37.5rem) {
         row-gap: 0.875rem;
       }
     }

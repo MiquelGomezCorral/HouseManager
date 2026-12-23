@@ -35,7 +35,7 @@ export function SplitButton(props: {
         disabled={props.disabled || props.busy}
         aria-label={props.menuLabel}
         icon={<CaretDownIcon />}
-        className="w-8! rounded-l-none"
+        className="w-8! rounded-l-none max-sm:after:absolute max-sm:after:-inset-x-[5px]! max-sm:after:inset-y-0"
         menuLabel={props.menuLabel}
         items={props.items}
       />

@@ -64,7 +64,7 @@ export function LastResult(props: {
         <p className={cx('mt-1.5 text-meta wrap-break-word', RESULTS[resultOf(last)].color, old)}>
           {error}{' '}
           {opensPage(last) && (
-            <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="font-strong underline">
+            <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="font-strong underline max-sm:py-3.5">
               Open page in Notion
               <ArrowSquareOutIcon aria-hidden className="ms-1 inline size-3" />
             </a>

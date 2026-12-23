@@ -77,7 +77,7 @@ export function Controls() {
       <Demo title="Split button and menu">
         <Line>
           {(['default', 'busy', 'disabled'] as const).map((state) => (
-            <div key={state} className="w-31">
+            <div key={state} className="min-w-31">
               <SplitButton
                 variant="tonal"
                 icon={<PowerIcon />}

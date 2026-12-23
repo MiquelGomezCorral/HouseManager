@@ -86,8 +86,10 @@ function Part(props: { title: string; note?: ReactNode; children: ReactNode }) {
   );
 }
 
-const table = 'grid content-start gap-0.5 rounded-control bg-inset px-3 py-2 text-small';
-const tableRow = 'grid min-h-6 grid-cols-[0.625rem_5rem_minmax(0,1fr)_auto] items-center gap-x-2';
+// One grid for the whole table, so every column, the last one too, starts at one x in each row.
+const table =
+  'grid grid-cols-[0.625rem_5rem_minmax(0,1fr)_auto] content-start gap-x-2 gap-y-0.5 rounded-control bg-inset px-3 py-2 text-small';
+const tableRow = 'col-span-full grid min-h-6 grid-cols-subgrid items-center';
 
 const SYSTEM_STATES: Record<SystemState, { word: string; dot: Status; look: string }> = {
   active: { word: 'Active', dot: 'up', look: 'bg-accent-soft text-on-accent-soft' },
@@ -113,7 +115,7 @@ function Systems({ device }: { device: DeviceView }) {
             <span className="truncate text-muted" title={address}>
               {address}
             </span>
-            <span className={cx('rounded-chip px-1.5 text-chip font-heavy', look)}>{word}</span>
+            <span className={cx('justify-self-start rounded-chip px-1.5 text-meta font-heavy', look)}>{word}</span>
           </li>
         );
       })}
@@ -131,7 +133,12 @@ function Connections({ device, now }: { device: DeviceView; now: number }) {
           <span className="truncate text-muted" title={connection.address}>
             {connection.address}
           </span>
-          <span className={cx('tabular-nums', connection.status === 'failed' && 'font-strong text-down-text')}>
+          <span
+            className={cx(
+              'justify-self-end text-meta tabular-nums',
+              connection.status === 'failed' && 'font-strong text-down-text',
+            )}
+          >
             {connection.status === 'ok' && connection.lastOkAt
               ? `${duration(now - Date.parse(connection.lastOkAt))} ago`
               : connection.status === 'failed'

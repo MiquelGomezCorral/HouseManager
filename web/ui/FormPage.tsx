@@ -130,7 +130,7 @@ export function FormPage(props: {
 
       <div className="grid grid-cols-[11rem_minmax(0,1fr)] items-start gap-5 max-sm:grid-cols-1">
         {/* Below the sticky top bar. */}
-        <nav aria-label="Sections" className="sticky top-18.5 grid gap-1 max-sm:hidden">
+        <nav aria-label="Sections" className="sticky top-18.5 grid gap-2 max-sm:hidden">
           {props.sections.map((section) => (
             <button
               key={section.id}
@@ -150,7 +150,7 @@ export function FormPage(props: {
             </button>
           ))}
           {props.actions && (
-            <div className="mt-1 grid gap-1 border-t border-border pt-2">
+            <div className="grid gap-2 border-t border-border pt-2">
               {props.actions.map((action, index) => (
                 <div key={action.label}>
                   <button

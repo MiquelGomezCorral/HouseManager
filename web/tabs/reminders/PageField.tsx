@@ -77,8 +77,8 @@ export function PageField(props: {
         spellCheck={false}
         hint={hint}
         error={props.error ?? problem}
-        // Two lines from the start, and a long title no more, so what is found moves nothing.
-        noteClassName={cx('min-h-[2lh]', !(props.error ?? problem) && 'line-clamp-2 wrap-break-word')}
+        // A long title stops at two lines; a refusal is said whole.
+        noteClassName={cx(!(props.error ?? problem) && 'line-clamp-2 wrap-break-word')}
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
         onBlur={() => setLeft(true)}

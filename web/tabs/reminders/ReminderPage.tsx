@@ -273,8 +273,12 @@ export function ReminderPage(props: {
                   error={fieldError('startDate')}
                 />
               </div>
-              <div className={cx(fieldGrid, form.kind !== 'monthly' && 'invisible')}>
+              <div className={cx(form.kind !== 'monthly' && 'invisible')}>
+                {/* The hint stands beside the input: under it, this kind alone would be taller and
+                    the others would keep an empty line. */}
                 <TextField
+                  className="grid grid-cols-2 items-center gap-x-4 [&>label]:col-span-full"
+                  noteClassName="mt-0!"
                   label="Day of the month"
                   required
                   hint="The last day in shorter months."

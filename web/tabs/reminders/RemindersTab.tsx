@@ -32,7 +32,7 @@ export function RemindersTab({ state, unreachable, path }: TabProps) {
         {!unreachable && (
           <>
             {/* The connection line's place, so the list does not jump when it comes. */}
-            <div aria-hidden className="mb-3 h-8.5 max-sm:h-18.5" />
+            <div aria-hidden className="mb-3 h-8.5 max-sm:h-20" />
             <ListSkeleton label="Loading reminders…" />
           </>
         )}

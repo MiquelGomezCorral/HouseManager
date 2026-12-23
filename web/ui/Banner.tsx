@@ -24,8 +24,9 @@ export function Banner(props: {
   className?: string;
 }) {
   const { colors, Icon, weight } = tones[props.tone ?? 'danger'];
+  // On a phone the "after" grows the touch target to 40 px, not the button.
   const actionClass =
-    'inline-flex min-h-6 shrink-0 items-center rounded-chip border border-current px-2 text-chip font-strong';
+    'relative inline-flex min-h-6 shrink-0 items-center rounded-chip border border-current px-2 text-chip font-strong max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-[9px]';
   return (
     <div
       role={props.role ?? 'status'}

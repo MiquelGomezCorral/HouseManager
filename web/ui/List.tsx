@@ -92,7 +92,8 @@ export function RowToggle(props: {
       onClick={props.onToggle}
       // Focus scrolls only this button into view: the margins stand for the rest of the folded row,
       // up to four route lines and a warning.
-      className="grid h-control w-6 scroll-mt-8 scroll-mb-41 place-items-center text-muted after:absolute after:inset-0 after:rounded-[11px] focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
+      // On a phone the box itself is 40 px wide too, over the gaps beside its column.
+      className="grid h-control w-6 scroll-mt-8 scroll-mb-41 place-items-center max-sm:-mx-2 max-sm:w-10 text-muted after:absolute after:inset-0 after:rounded-[11px] focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
     >
       <CaretRightIcon
         aria-hidden

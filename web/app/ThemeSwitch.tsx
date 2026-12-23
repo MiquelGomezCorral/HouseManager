@@ -46,7 +46,7 @@ export function ThemeSwitch() {
           title={label}
           aria-pressed={current === theme}
           onClick={() => pick(theme)}
-          className="grid h-8 w-10 place-items-center text-muted first:rounded-l-[7px] last:rounded-r-[7px] hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-on-accent-soft forced-colors:aria-pressed:border-2"
+          className="grid h-8 w-10 max-sm:h-10 place-items-center text-muted first:rounded-l-[7px] last:rounded-r-[7px] hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-on-accent-soft forced-colors:aria-pressed:border-2"
         >
           <Icon aria-hidden className="size-4.25" />
         </button>

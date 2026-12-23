@@ -83,7 +83,7 @@ export function ReminderRow(props: {
             target="_blank"
             rel="noopener noreferrer"
             title={props.page.title}
-            className="relative -ms-[3px] flex min-w-0 items-center px-[3px] font-semibold text-accent underline underline-offset-2 focus-visible:-outline-offset-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px]"
+            className="relative -ms-[3px] flex min-w-0 items-center px-[3px] font-semibold text-accent underline underline-offset-2 focus-visible:-outline-offset-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px] max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-[11px]"
           >
             <span className="truncate">{props.page.title}</span>
             <ArrowSquareOutIcon aria-hidden className="ms-1 size-3 shrink-0" />

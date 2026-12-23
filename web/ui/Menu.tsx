@@ -101,7 +101,7 @@ export function Menu(props: {
       onToggle={onToggle}
       onKeyDown={onKeyDown}
       className={cx(
-        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] overflow-y-auto border p-1 text-ink shadow-menu',
+        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] max-sm:max-h-[min(23.5rem,calc(100dvh-1rem))] overflow-y-auto border p-1 text-ink shadow-menu',
         props.fit ? 'rounded-control border-control-border bg-layer' : 'w-45 rounded-card border-border bg-raised',
         // Scrolling past an end must not reach the page, whose scroll closes the menu.
         'overscroll-contain',
@@ -128,7 +128,7 @@ export function Menu(props: {
             className={cx(
               'col-span-full grid min-h-control w-full grid-cols-subgrid items-center rounded-control px-2.5 text-left text-small font-strong focus:bg-accent-soft focus:text-on-accent-soft focus-visible:-outline-offset-3 enabled:hover:bg-accent-soft enabled:hover:text-on-accent-soft disabled:text-muted',
               item.danger && 'text-down-text',
-              item.sub && 'ps-8.75 font-normal',
+              item.sub && 'ps-8.75 font-normal text-muted',
             )}
           >
             <span
