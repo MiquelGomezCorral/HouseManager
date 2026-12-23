@@ -7,15 +7,20 @@ re-open a decided point unless the owner asks. Edit this file when a decision ch
 Device names, IP and MAC addresses, the Notion key and SSH keys never go in this
 repository: it is public. Real values live in git-ignored local files.
 
-## Status (2026-12-22)
+## Status (2026-12-23)
 
-- Nothing of the app is built yet.
-- Done: questions to the owner, an inventory of the Raspberry Pi, a container probe on the
-  Pi (`probes/pi-container/`), research on Notion notifications and on power control, an
-  independent design proposal, and three style mockups (`mockups/`).
-- Waiting for the owner: pick a mockup style and answer the open questions below.
-- Next: Notion notification test with the owner's key, then the full plan for approval,
-  then the build in the order under "Build order".
+- The build has started. Step 1 (shell and shared components) is done; the Devices and
+  Reminders tabs are being built side by side; see "Build order". Finished steps are
+  committed on `main`.
+- Done before it: questions to the owner, an inventory of the Raspberry Pi, container
+  probes on the Pi (`probes/pi-container/`), research on Notion notifications and on power
+  control, an independent design proposal, three style mockups, a second version of the
+  chosen one and a page of row options (`mockups/`).
+- The owner picked the Soft style, then by letter on the row-options page: size XS,
+  device rows A, reminder rows A without the opening panel, form 2 (see "Look and feel").
+- The Notion notification test is done (see D3).
+- The build plan was reviewed by two independent critics and amended with the owner's
+  picks; the owner approved it in advance.
 
 ## Original request
 
@@ -82,6 +87,8 @@ left out because this repository is public; agents could not read that chat anyw
 | R11 | Open to anyone on the home network or tailnet, no login. | Owner's answer |
 | R12 | A new tab or a new scheduled job is cheap to add later. | Request |
 | R13 | Deployed to the Pi over SSH at the end, replacing n8n there: export its workflows as a backup, then stop it. | Owner's answers |
+| R15 | Each device can have a power schedule: a time to turn on and a time to turn off, set from the page. Not for the Raspberry Pi, which cannot turn itself back on. | Owner's answer, 2026-12-23 |
+| R16 | The Raspberry Pi is a device too, with a turn-off button only. Turning it off stops the app; it comes back by unplugging and plugging it. Its row shows a small "This host" flag, and it has no power schedule. | Owner's answer, 2026-12-23 |
 | R14 | Never really power the dual-boot server off or on during agent work. Power buttons are tested up to the exact command; the owner presses the real ones. | Owner's answer |
 
 ## Decided: what and why
@@ -133,6 +140,46 @@ seeing the planner's draft. The owner has not signed them off yet; they go into 
 - **A new tab is one folder and one line in a tab list; a new scheduled job is one entry
   in the scheduler.** That is what "scalable" means here, nothing more.
 
+Decided in the build plan (reviewed by two critics, then amended with the owner's picks):
+
+- **The server is TypeScript that Node 24 runs directly**, with `node:http` and no server
+  dependency. No server build step, nothing to update but Node.
+- **The interface is React 19 with Vite, Tailwind v4 and Phosphor icons**, and nothing
+  else: no router (two hash routes), no state or data-fetching library. The page asks the
+  server for the state every 10 seconds while it is visible.
+- **Four data files:** settings (devices, schedules, reminders), ping history, a journal
+  (what was sent or run) and secrets. The journal is written before the action it
+  records, so nothing is sent twice after a crash. A file that cannot be read is put
+  aside under a new name and reported in a banner, never overwritten.
+- **Power is in "dry run" unless a setting says otherwise** (`HM_POWER_DRY_RUN=0`). In dry
+  run a button records the exact command it would send and sends nothing. The check sits
+  in the three functions that really send (Wake-on-LAN, SSH, script), nowhere else.
+- **How a device is turned on and off is chosen per device** in two dropdowns: "Turn on
+  with" (nothing, a Wake-on-LAN packet, a script) and "Turn off with" (nothing, a command
+  over SSH, a script). With "nothing" in both, the row says "Watch only".
+- **Scripts live in `power-scripts/`** in the repository and are picked from a list of the
+  files there. A script name is never typed into the page: the app has no login, so
+  nothing typed in the page may become a command. The folder ships an example that sends
+  a Wake-on-LAN packet.
+- **"Pick from the network" reads what the machine already knows:** the tailnet's devices
+  from the local Tailscale service and the home-network addresses and MACs the machine
+  has seen. The app never scans the network.
+- **The machine the app runs on is flagged "This host"** and can only be turned off, never
+  on, and has no power schedule. The server enforces it, not only the page.
+- **Each device can have a power schedule** (a turn-on time and a turn-off time with
+  weekdays). A missed time is skipped, never replayed later.
+- **A reminder is one line added to the Notion page that mentions the key's owner.** The
+  app removes its line when it sends the next one for that reminder, or after 24 hours.
+  A reminder missed by less than 24 hours is sent late once; older ones are skipped; one
+  whose outcome is unknown is never sent again by itself.
+- **Requests are checked because there is no login:** the `Host` must be an address or a
+  known name, changes must be JSON from the app's own page, and only the built interface
+  is served as files.
+- **Port 8080, plain HTTP inside the home network and the tailnet.** Never behind
+  `tailscale serve` or Funnel.
+- **Shared components are built once, in step 1,** with a page `#/kit` that shows each in
+  every state. Both tabs only assemble them, and UI checks inspect them there.
+
 ## Rejected: what and why
 
 - **A database.** The owner asked for JSON files, and the data is a handful of devices
@@ -178,27 +225,58 @@ seeing the planner's draft. The owner has not signed them off yet; they go into 
   as CSS variables, a `dark` class on the page set before first paint, own small
   components and an own icon wrapper.
 
-## Open questions
+## Answered questions (2026-12-23)
 
-Each has the planner's recommendation; none is answered yet.
-
-| ID | Question | Recommendation |
+| ID | Question | Owner's answer |
 | --- | --- | --- |
-| D1 | Which mockup style: Console (dense and sharp), Soft (roomy rounded cards) or Panel (bold and status-led)? | None; the owner's taste |
-| D2 | Give the Notion key now for the notification test, or at the start of the Reminders step? | Now, so the tab is not designed on a guess |
-| D3 | If several Notion actions notify, which one does a reminder use? | A comment that mentions the person |
-| D4 | Who does a reminder notify? | Chosen per reminder, the owner by default |
-| D5 | Which columns of the plants table should be removed? | Leave the table as it is until the owner names them |
-| D6 | Which schedule types? | Weekdays, every N days, and a day of the month, each with a time |
-| D7 | A reminder was due while the Pi was off: what then? | Send the latest missed one if under 24 hours late, skip older ones |
-| D8 | React 19 or Preact? | React 19: it is what HoneyHold and the owner's UI rules use, and the difference is about 45 KB loaded once by the browser, not load on the Pi |
-| D9 | Which devices get working power buttons in this round? | The dual-boot server (on, off, pick system) and the NAS (on, off); the rest watched only |
-| D10 | Git at the end? | Commits on the working branch, then push and a pull request to `main` |
+| D1 | Mockup style | **Soft**, with changes listed under "Look and feel" below |
+| D2 | When to give the Notion key | Now, before the plan is final |
+| D3 | Which Notion action | Settled by a live test with the owner (2026-12-23): the app adds one line to the page that mentions him, followed by the message. Only that reached his Notion inbox and his phone; comments, with or without a mention, did not notify. The app removes its line when it sends the next reminder for that page or after 24 hours, whichever comes first; removing the line does not cancel the notification. |
+| D4 | Who is notified | The person who gave the Notion key, for every reminder. No dropdown per reminder. |
+| D5 | Columns of the plants table | The owner removes the unneeded columns himself. Agents do not change the table's columns. |
+| D6 | Schedule types | Weekdays, every N days, and a day of the month, each with a time |
+| D7 | Missed reminders | Send the latest missed one if under 24 hours late, skip older ones |
+| D8 | React 19 or Preact | React 19 |
+| D9 | Devices with power buttons | Only the dual-boot server for now, since no other device is there to test. The Pi gets a turn-off button (R16). New: power schedules (R15). |
+| D10 | Git | Personal repository: no extra branches, no pull requests, everything on `main` |
+
+## Look and feel (owner's feedback on the Soft mockup)
+
+- **State and power action follow the owner's page hub, and only in this:** each row has
+  one fixed-width button that carries the action and its progress ("Turn off", "Turn on",
+  "Starting…", "Watch only"), and an icon tile for the device with a small state badge
+  on its corner. No status pill with a word.
+- **No pill or round controls.** Every button, tab, segmented control, switch and input is
+  a rectangle with rounded corners, one radius for all.
+- **Lists are one container:** rounded at the top of the first row and the bottom of the
+  last, straight lines between rows.
+- **Tabs sit in the top bar**, between the app name and the theme switch. No second row.
+- **Turning off asks first**, in a dialog in the middle of the page.
+- **Colours:** the olive green and brick red of the light theme are replaced; the dark
+  theme's green must read as green. The rest of the palette stays.
+- **Reminders tab:** same structure, one shared schedule selector, tidier layout and buttons.
+
+Second round, on version 2 and the row-options page (`mockups/row-options/`):
+
+- **Size XS:** about 14% smaller than version 2.
+- **Device row (option A):** a chevron at the far left opens the whole row; icon tile with
+  state badge; the name with the "This host" chip; one description line; the routes with
+  how long ago each answered ("12 s ago"), no milliseconds; the power button at the right
+  with a soft fill.
+- **Open device row:** the 24-hour chart, then "Power schedule", "Hardware" and "Notes",
+  each a section that folds on its own.
+- **Chart:** continuous bars, a faint line every hour and a stronger one at each time label.
+- **Reminder row (option A, no opening panel):** switch, name, one description line, the
+  last result, and one "Manage" button at the right that opens the reminder's dialog.
+- **Device form (form 2):** one wide two-column dialog with placeholders and the two power
+  dropdowns. It has to feel like a serious tool.
+- **Dialogs** sit in the centre over a plain dark backdrop. **Warnings** are one compact
+  line across the full width.
 
 ## Build order
 
-1. **Shell.** The empty app in the chosen style: top bar, tabs, themes, shared
-   components, the small server, the JSON files, Docker. Test: it runs in its container
+1. **Shell.** The empty app in the chosen style: top bar, tabs, themes, every shared
+   component with its `#/kit` page, the small server, the JSON files, Docker. Test: it runs in its container
    and both tabs open in light and dark at phone and desktop widths.
 2. **Devices: watch.** Add, edit and remove devices; the minute ping with retry and the
    30-minute slow mode; the 24-hour chart. Test: real devices plus one dead address,
