@@ -21,10 +21,10 @@ test('the turn-off command of Linux and of Windows, with every ssh option', () =
   assert.ok(windows.endsWith('-p 22 labuser@lab-linux.invalid "shutdown /s /t 0"'), windows);
 });
 
-test('the boot command names the entry, then reboots', () => {
+test('the boot command reboots into the entry only on a machine that just started', () => {
   assert.equal(
     sshArgs(system, bootCommand('osprober-efi-TEST-0001')).at(-1),
-    "sudo grub-reboot 'osprober-efi-TEST-0001' && sudo reboot",
+    `[ "$(cut -d. -f1 /proc/uptime)" -lt 600 ] && sudo grub-reboot 'osprober-efi-TEST-0001' && sudo reboot`,
   );
 });
 

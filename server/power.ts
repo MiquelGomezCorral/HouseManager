@@ -69,10 +69,14 @@ export function sshArgs(system: Pick<System, 'address' | 'sshUser' | 'sshPort'>,
 
 export const offCommand = (os: System['os']) => (os === 'windows' ? 'shutdown /s /t 0' : 'sudo poweroff');
 
-/** Run on the default system: the next boot goes to the entry, once. */
+/**
+ * Run on the default system: the next boot goes to the entry, once. It reboots only a machine
+ * that started in the last 10 minutes, so a machine already in use, which the app merely could
+ * not reach, is never rebooted: the command fails instead.
+ */
 export function bootCommand(entry: string | null): string {
   if (!isBootEntry(entry)) throw invalid('The boot entry');
-  return `sudo grub-reboot '${entry}' && sudo reboot`;
+  return `[ "$(cut -d. -f1 /proc/uptime)" -lt 600 ] && sudo grub-reboot '${entry}' && sudo reboot`;
 }
 
 /** A command line as it would be typed, for the record. */
