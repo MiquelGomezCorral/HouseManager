@@ -5,7 +5,8 @@ import { send } from '../../api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
-import { SelectField, TextField } from '../../ui/Field.tsx';
+import { TextField } from '../../ui/Field.tsx';
+import { SelectField } from '../../ui/Select.tsx';
 import { useDiscard } from '../../ui/useDiscard.ts';
 
 /** One change of the connection: busy, its refusal, and what to do when it worked. */
@@ -111,10 +112,15 @@ function ConnectionDialog(props: {
   onClose: () => void;
   /** What Save sends. */
   body: unknown;
-  children: (error: string | undefined) => ReactNode;
+  /** "changed" is for a pick from a list, which sends the form no change event. */
+  children: (error: string | undefined, changed: () => void) => ReactNode;
 }) {
   const discard = useDiscard(props.onClose);
   const change = useChange('PUT', props.onClose);
+  function changed() {
+    discard.edited();
+    change.clearError();
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     if (discard.asking) discard.edited();
@@ -143,12 +149,9 @@ function ConnectionDialog(props: {
         id="notion-form"
         noValidate
         onSubmit={submit}
-        onChange={() => {
-          discard.edited();
-          change.clearError();
-        }}
+        onChange={changed}
       >
-        {props.children(change.error)}
+        {props.children(change.error, changed)}
         <p role="alert" className="sr-only">
           {change.error}
         </p>
@@ -173,14 +176,17 @@ export function PersonDialog({ notion, onClose }: { notion: NotionView; onClose:
   const [person, setPerson] = useState(notion.notifyUserId);
   return (
     <ConnectionDialog title="Who to notify" onClose={onClose} body={{ notifyUserId: person }}>
-      {(error) => (
+      {(error, changed) => (
         <SelectField
           label="Person"
           placeholder="Choose a person…"
           hint="Every reminder notifies this person."
           error={error}
           value={person}
-          onChange={(event) => setPerson(event.target.value)}
+          onValueChange={(id) => {
+            setPerson(id);
+            changed();
+          }}
           options={notion.people.map((item) => ({ value: item.id, label: item.name }))}
           data-autofocus
         />

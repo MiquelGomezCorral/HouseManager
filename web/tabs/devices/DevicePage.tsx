@@ -1,6 +1,5 @@
 // The page that adds and edits a device (P32), with what the network offers (P35).
 import { AppleLogoIcon } from '@phosphor-icons/react/AppleLogo';
-import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
 import { LinuxLogoIcon } from '@phosphor-icons/react/LinuxLogo';
@@ -11,7 +10,7 @@ import { ShareNetworkIcon } from '@phosphor-icons/react/ShareNetwork';
 import { TerminalWindowIcon } from '@phosphor-icons/react/TerminalWindow';
 import { TrashIcon } from '@phosphor-icons/react/Trash';
 import { WindowsLogoIcon } from '@phosphor-icons/react/WindowsLogo';
-import { type ComponentProps, type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   type Device,
@@ -26,15 +25,16 @@ import {
 } from '../../../server/devices-types.ts';
 import { read, send } from '../../api.ts';
 import { closePage } from '../../app/useRoute.ts';
+import { AutocompleteField, type Suggestion } from '../../ui/Autocomplete.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Chip } from '../../ui/Chip.tsx';
 import { cx } from '../../ui/cx.ts';
-import { SelectField, TextAreaField, TextField } from '../../ui/Field.tsx';
+import { TextAreaField, TextField } from '../../ui/Field.tsx';
 import { fieldGrid, footerButtons, FormPage, Group, type PageSection } from '../../ui/FormPage.tsx';
-import type { MenuItem } from '../../ui/Menu.tsx';
-import { MenuButton } from '../../ui/MenuButton.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
+import { SelectField } from '../../ui/Select.tsx';
+import { SortableList } from '../../ui/SortableList.tsx';
 import { StatusDot } from '../../ui/Status.tsx';
-import { Switch } from '../../ui/Switch.tsx';
 import { useDiscard } from '../../ui/useDiscard.ts';
 import { type Power, PowerFields } from './PowerFields.tsx';
 import { PowerSchedule } from './PowerSchedule.tsx';
@@ -162,43 +162,6 @@ function useRead<T>(load: () => Promise<T>): T | null | undefined {
   return value;
 }
 
-/** A field whose value can also be picked from the network, by the button inside it. */
-function PickField({
-  what,
-  items,
-  unavailable,
-  empty,
-  ...field
-}: Omit<ComponentProps<typeof TextField>, 'after' | 'boxRef'> & {
-  /** Names the list. */
-  what: string;
-  /** undefined while it loads, null when it cannot be read. */
-  items: MenuItem[] | null | undefined;
-  unavailable: string;
-  empty: string;
-}) {
-  const box: RefObject<HTMLSpanElement | null> = useRef(null);
-  return (
-    <TextField
-      {...field}
-      boxRef={box}
-      after={
-        <MenuButton
-          variant="plain"
-          aria-label={`Pick from the network: ${what}`}
-          icon={<CaretDownIcon />}
-          className="absolute! inset-y-0 end-0"
-          menuLabel={what}
-          anchor={box}
-          fit
-          items={items ?? []}
-          empty={items === undefined ? 'Reading the network…' : items === null ? unavailable : empty}
-        />
-      }
-    />
-  );
-}
-
 export function DevicePage({ device }: {
   /** Missing for a new device. */
   device?: DeviceView;
@@ -318,10 +281,10 @@ export function DevicePage({ device }: {
     }
   }
 
-  const tailscale = (index: number): MenuItem[] | null | undefined =>
-    network &&
-    (network.tailscale?.map((machine) => ({
-      label: machine.address,
+  const tailscale = (index: number): Suggestion[] =>
+    network?.tailscale?.map((machine) => ({
+      value: machine.address,
+      words: [machine.name, machine.ip],
       // "offline" keeps the dot's place, unseen, so both words start at one left edge.
       hint: (
         <span className={cx('inline-flex items-center gap-1', machine.online && 'text-ok-text')}>
@@ -335,47 +298,48 @@ export function DevicePage({ device }: {
         set({ name });
         picked([systemField(FIELD.address, index, count), FIELD.name]);
       },
-    })) ??
-      null);
+    })) ?? [];
 
-  const lan: MenuItem[] | null | undefined =
-    network &&
-    network.lan.map(({ ip, mac }) => ({
-      label: ip,
-      hint: mac,
-      onSelect: () => {
-        set({ lanIp: ip, mac });
-        picked([FIELD.lanIp, FIELD.mac]);
-      },
-    }));
+  const fillLan = (ip: string, mac: string) => () => {
+    set({ lanIp: ip, mac });
+    picked([FIELD.lanIp, FIELD.mac]);
+  };
+  const lan: Suggestion[] =
+    network?.lan.map(({ ip, mac }) => ({ value: ip, hint: mac, words: [mac], onSelect: fillLan(ip, mac) })) ?? [];
   /** The same list from the MAC field, led by the address it fills. */
-  const macs = lan?.map((item, index) => ({ ...item, label: network!.lan[index].mac, hint: item.label }));
-  const lanWhy = { unavailable: 'The list is unavailable.', empty: 'This machine has not seen a device recently.' };
+  const macs: Suggestion[] =
+    network?.lan.map(({ ip, mac }) => ({ value: mac, hint: ip, words: [ip], onSelect: fillLan(ip, mac) })) ?? [];
 
   /** The props every field needs: its name, error, value and change. */
-  const field = (name: string, value: string, onChange: (value: string) => void) => ({
+  const typed = (name: string, value: string, onValueChange: (value: string) => void) => ({
     name,
     error: errors[name],
     value,
-    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+    onValueChange,
   });
+  /** The same for a native input, whose change is an event. */
+  const field = (name: string, value: string, onChange: (value: string) => void) => {
+    const { onValueChange: _taken, ...props } = typed(name, value, onChange);
+    return { ...props, onChange: (event: { target: { value: string } }) => onChange(event.target.value) };
+  };
 
-  const system = (each: SystemDraft, index: number) => {
+  const system = (each: SystemDraft, index: number, handle: ReactNode) => {
     const at = (name: string) => systemField(name, index, count);
     const shown = !closed.includes(each.key);
     const name = nameOf(each);
     const body = `${formId}-${each.key}`;
     const toggle = () => (shown ? setClosed([...closed, each.key]) : open(each.key));
     return (
-      <div key={each.key} id={systemId(each)} tabIndex={-1} className="min-w-0 rounded-card border border-border">
+      <div id={systemId(each)} tabIndex={-1} className="min-w-0 rounded-card border border-border bg-surface">
         {/* The whole bar collapses the box, the name is its button for the keyboard. */}
         <div
           className={cx(
-            'flex min-h-11 cursor-pointer items-center gap-x-4 bg-inset px-3 py-1 max-sm:gap-x-2',
+            'flex min-h-11 cursor-pointer items-center gap-x-2 bg-inset py-1 ps-1.5 pe-3 max-sm:ps-0.5',
             shown ? 'rounded-t-card border-b border-border' : 'rounded-card',
           )}
           onClick={(event) => event.target === event.currentTarget && toggle()}
         >
+          {handle}
           <h3 className="min-w-0">
             <button
               type="button"
@@ -393,28 +357,20 @@ export function DevicePage({ device }: {
               </span>
             </button>
           </h3>
-          {/* setSystems() marks the change: a press on the default's own switch changes nothing. */}
-          <label
-            className="flex min-h-control shrink-0 cursor-pointer items-center gap-2 text-small"
-            onChange={(event) => event.stopPropagation()}
-          >
-            {/* Exactly one is the default: it goes only when another takes its place. */}
-            <Switch
-              label={`Default: ${name}`}
-              checked={index === 0}
-              onChange={() => {
-                if (index > 0) setSystems([each, ...draft.systems.filter((other) => other !== each)]);
-              }}
-            />
-            Default
-          </label>
+          {/* The first system is the default: the order is its only source. */}
+          {index === 0 && (
+            <span className="ms-auto flex shrink-0">
+              <Chip>Default</Chip>
+            </span>
+          )}
           {count > 1 && (
             <Button
               variant="ghost"
               icon={<TrashIcon />}
               aria-label={`Remove system ${name}`}
               // A phone keeps the bar on one line with the word alone.
-              className="ms-auto shrink-0 text-down-text max-sm:px-1.5 max-sm:[&_svg]:hidden"
+              // At the right end, where the chip's margin already puts it on the first box.
+              className={cx('shrink-0 text-down-text max-sm:px-1.5 max-sm:[&_svg]:hidden', index > 0 && 'ms-auto')}
               onClick={() => {
                 setSystems(draft.systems.filter((other) => other !== each));
                 form.current!.querySelector<HTMLElement>('[data-add-system]')!.focus();
@@ -440,17 +396,15 @@ export function DevicePage({ device }: {
               onChange={(os) => setSystem(index, { os })}
               error={errors[at(FIELD.os)]}
             />
-            <PickField
+            <AutocompleteField
               {...exact}
-              {...field(at(FIELD.address), each.address, (value) => setSystem(index, { address: value }))}
+              {...typed(at(FIELD.address), each.address, (address) => setSystem(index, { address }))}
               label={FIELD.address}
               required
               placeholder="tower or 192.0.2.10"
               className="col-span-full"
-              what={at(FIELD.address)}
+              listLabel={at(FIELD.address)}
               items={tailscale(index)}
-              unavailable="The Tailscale list is unavailable. Type the name."
-              empty="Tailscale lists no machine."
             />
             {ssh && (
               <>
@@ -511,7 +465,7 @@ export function DevicePage({ device }: {
       noValidate
       inert={saving}
       onSubmit={submit}
-      // onChange, not onInput: a redraw on "input" would put a select back before it changes.
+      // What is typed in any input. A pick from a list says so itself, through picked().
       onChange={(event) => {
         discard.edited();
         const { name } = event.target as Element as HTMLInputElement;
@@ -538,7 +492,10 @@ export function DevicePage({ device }: {
               data-autofocus={device ? undefined : true}
             />
             <SelectField
-              {...field(FIELD.kind, draft.kind, (kind) => set({ kind }))}
+              {...typed(FIELD.kind, draft.kind, (kind) => {
+                set({ kind });
+                picked([FIELD.kind]);
+              })}
               label={FIELD.kind}
               required
               placeholder="Choose a kind…"
@@ -549,26 +506,24 @@ export function DevicePage({ device }: {
 
         <Group id="network" title="Network">
           <div className={fieldGrid}>
-            <PickField
+            <AutocompleteField
               {...exact}
-              {...field(FIELD.lanIp, draft.lanIp, (lanIp) => set({ lanIp }))}
+              {...typed(FIELD.lanIp, draft.lanIp, (lanIp) => set({ lanIp }))}
               label={FIELD.lanIp}
               placeholder="192.0.2.20"
               hint="The list has devices this machine has seen recently."
-              what={FIELD.lanIp}
+              listLabel={FIELD.lanIp}
               items={lan}
-              {...lanWhy}
             />
-            <PickField
+            <AutocompleteField
               {...exact}
-              {...field(FIELD.mac, draft.mac, (mac) => set({ mac }))}
+              {...typed(FIELD.mac, draft.mac, (mac) => set({ mac }))}
               label={FIELD.mac}
               required={draft.on === 'wol' && !device?.isHost}
               placeholder="02:00:00:00:00:01"
               hint={device?.isHost ? undefined : 'Needed to turn it on with Wake-on-LAN'}
-              what={FIELD.mac}
+              listLabel={FIELD.mac}
               items={macs}
-              {...lanWhy}
             />
           </div>
         </Group>
@@ -580,7 +535,10 @@ export function DevicePage({ device }: {
               value={draft}
               scripts={scripts}
               errors={errors}
-              onChange={changePower}
+              onChange={(change) => {
+                discard.edited();
+                changePower(change);
+              }}
             />
           </div>
           {/* The schedule saves itself: its changes are not the form's. */}
@@ -601,10 +559,29 @@ export function DevicePage({ device }: {
         <Group
           id="systems"
           title="Systems"
-          help={count > 1 && draft.off === 'ssh' ? 'Turning it off over SSH needs an SSH user on one of them.' : undefined}
+          help={
+            <>
+              The first system is the default. Drag to reorder.
+              {count > 1 && draft.off === 'ssh' && (
+                <span className="block">Turning it off over SSH needs an SSH user on one of them.</span>
+              )}
+            </>
+          }
         >
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-            {draft.systems.map(system)}
+            <SortableList
+              items={draft.systems}
+              keyOf={(each) => each.key}
+              labelOf={nameOf}
+              // Not setSystems(): the library redraws the drop itself, in one go.
+              onReorder={(systems) => {
+                discard.edited();
+                setErrors({});
+                set({ systems });
+              }}
+            >
+              {system}
+            </SortableList>
             <Button
               data-add-system
               variant="ghost"

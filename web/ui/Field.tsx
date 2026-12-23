@@ -1,10 +1,9 @@
 // Labelled inputs. A hint and an error share one line, so an error moves nothing under a hint.
-import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
 import { WarningIcon } from '@phosphor-icons/react/Warning';
-import { type ComponentProps, type ReactNode, type Ref, useId } from 'react';
+import { type ComponentProps, type MouseEventHandler, type ReactNode, useId } from 'react';
 import { cx } from './cx.ts';
 
-type FieldText = {
+export type FieldText = {
   label: string;
   /** Puts a red star after the label. An optional field has no word. */
   required?: boolean;
@@ -33,7 +32,7 @@ export const Required = () => (
 );
 
 // 16 px on touch screens keeps iOS from zooming the page on focus.
-const controlClass =
+export const controlClass =
   'min-h-control w-full min-w-0 rounded-control border border-control-border bg-raised px-2.5 text-field text-ink disabled:bg-inset disabled:text-muted aria-invalid:border-down-text pointer-coarse:text-[1rem]';
 
 export function FieldNote(props: { id: string; hint?: string; error?: string; className?: string }) {
@@ -50,12 +49,14 @@ export function FieldNote(props: { id: string; hint?: string; error?: string; cl
   );
 }
 
-function Field(props: FieldText & { children: (links: ControlLinks) => ReactNode }) {
+export function Field(
+  props: FieldText & { onLabelClick?: MouseEventHandler; children: (links: ControlLinks) => ReactNode },
+) {
   const id = useId();
   const noteId = `${id}-note`;
   return (
     <div className={cx('min-w-0', props.className)}>
-      <label htmlFor={id} className={labelLook}>
+      <label htmlFor={id} onClick={props.onLabelClick} className={labelLook}>
         {props.label}
         {props.required && <Required />}
       </label>
@@ -77,16 +78,8 @@ export function TextField({
   error,
   className,
   noteClassName,
-  after,
-  boxRef,
   ...input
-}: FieldText &
-  Omit<ComponentProps<'input'>, 'placeholder' | 'required'> & {
-    placeholder: string;
-    /** A button at the right end of the input, inside it. */
-    after?: ReactNode;
-    boxRef?: Ref<HTMLSpanElement>;
-  }) {
+}: FieldText & Omit<ComponentProps<'input'>, 'placeholder' | 'required'> & { placeholder: string }) {
   return (
     <Field
       label={label}
@@ -96,12 +89,7 @@ export function TextField({
       className={className}
       noteClassName={noteClassName}
     >
-      {(links) => (
-        <span ref={boxRef} className="relative block">
-          <input type="text" {...input} {...links} className={cx(controlClass, 'block', after !== undefined && 'pr-10')} />
-          {after}
-        </span>
-      )}
+      {(links) => <input type="text" {...input} {...links} className={cx(controlClass, 'block')} />}
     </Field>
   );
 }
@@ -133,49 +121,6 @@ export function TextAreaField({
     <Field label={label} required={required} hint={hint} error={error} className={className}>
       {(links) => (
         <textarea rows={3} {...textarea} {...links} className={cx(controlClass, 'block resize-y py-1.5')} />
-      )}
-    </Field>
-  );
-}
-
-export function SelectField({
-  label,
-  required,
-  hint,
-  error,
-  className,
-  placeholder,
-  options,
-  ...select
-}: FieldText &
-  Omit<ComponentProps<'select'>, 'required'> & {
-    placeholder: string;
-    options: readonly { value: string; label: string }[];
-  }) {
-  return (
-    <Field label={label} required={required} hint={hint} error={error} className={className}>
-      {(links) => (
-        <span className="relative block">
-          <select
-            defaultValue={select.value === undefined ? '' : undefined}
-            {...select}
-            {...links}
-            className={cx(controlClass, "appearance-none pr-8 has-[option[value='']:checked]:text-muted")}
-          >
-            <option value="" disabled>
-              {placeholder}
-            </option>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <CaretDownIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 right-2.5 size-3.75 -translate-y-1/2 text-muted"
-          />
-        </span>
       )}
     </Field>
   );

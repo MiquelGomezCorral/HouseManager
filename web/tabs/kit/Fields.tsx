@@ -1,12 +1,12 @@
 // Inputs, switches, segmented controls, weekday pickers and form page groups in their states.
-import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
 import { LinuxLogoIcon } from '@phosphor-icons/react/LinuxLogo';
 import { WindowsLogoIcon } from '@phosphor-icons/react/WindowsLogo';
-import { useRef, useState } from 'react';
-import { SelectField, TextAreaField, TextField, TimeField } from '../../ui/Field.tsx';
+import { useState } from 'react';
+import { AutocompleteField } from '../../ui/Autocomplete.tsx';
+import { TextAreaField, TextField, TimeField } from '../../ui/Field.tsx';
 import { fieldGrid, Group } from '../../ui/FormPage.tsx';
-import { MenuButton } from '../../ui/MenuButton.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
+import { SelectField } from '../../ui/Select.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { WeekdayPicker } from '../../ui/WeekdayPicker.tsx';
 import { Demo, Line } from './Demo.tsx';
@@ -21,9 +21,9 @@ const SYSTEMS = [
   { value: 'windows', label: 'Windows', icon: <WindowsLogoIcon /> },
 ] as const;
 const MACHINES = Array.from({ length: 40 }, (_, index) => ({
-  label: `machine-${index + 1}`,
+  value: `machine-${index + 1}`,
   hint: `192.0.2.${index + 1}`,
-  onSelect: () => {},
+  words: [`192.0.2.${index + 1}`],
 }));
 
 const grid = 'grid grid-cols-2 items-start gap-x-3.5 gap-y-2.5 max-sm:grid-cols-1';
@@ -45,24 +45,15 @@ function SwitchExample(props: { text: string; initial?: boolean; disabled?: bool
 }
 
 function FieldWithList() {
-  const box = useRef<HTMLSpanElement>(null);
+  const [value, setValue] = useState('');
   return (
-    <TextField
+    <AutocompleteField
       label="With a list to pick from"
       placeholder="tower…"
-      boxRef={box}
-      after={
-        <MenuButton
-          variant="plain"
-          aria-label="Pick a machine"
-          icon={<CaretDownIcon />}
-          className="absolute! inset-y-0 end-0"
-          menuLabel="Machines"
-          anchor={box}
-          fit
-          items={MACHINES}
-        />
-      }
+      listLabel="Machines"
+      value={value}
+      onValueChange={setValue}
+      items={MACHINES.map((machine) => ({ ...machine, onSelect: () => setValue(machine.value) }))}
     />
   );
 }

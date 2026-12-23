@@ -1,6 +1,6 @@
 // The two power selects of the device form, each with its script list when "Script" is chosen.
 import { FIELD } from '../../../server/devices-types.ts';
-import { SelectField } from '../../ui/Field.tsx';
+import { SelectField } from '../../ui/Select.tsx';
 
 export type Power = { on: string; off: string; onScript: string; offScript: string };
 
@@ -31,7 +31,7 @@ export function PowerFields(props: {
           label={method}
           error={errors[method]}
           value={value[way]}
-          onChange={(event) => props.onChange({ [way]: event.target.value })}
+          onValueChange={(picked) => props.onChange({ [way]: picked })}
           placeholder="Choose…"
           options={[
             { value: 'none', label: 'Nothing' },
@@ -46,7 +46,7 @@ export function PowerFields(props: {
             error={errors[script]}
             hint="Scripts live in the power-scripts folder"
             value={value[key]}
-            onChange={(event) => props.onChange({ [key]: event.target.value })}
+            onValueChange={(picked) => props.onChange({ [key]: picked })}
             placeholder={none}
             options={(scripts ?? []).map((name) => ({ value: name, label: name }))}
           />

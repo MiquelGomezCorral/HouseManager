@@ -14,21 +14,12 @@ export type MenuItem = {
   onSelect: () => void;
 };
 
-/** Room under a field below which its list opens above it instead. */
-const LEAST_ROOM = 160;
-
-function place(menu: HTMLElement, anchor: HTMLElement, fit: boolean) {
+function place(menu: HTMLElement, anchor: HTMLElement) {
   const at = anchor.getBoundingClientRect();
-  const below = at.bottom + (fit ? 4 : 6);
-  if (fit) {
-    // A list of a field: under it, as wide, and as tall as the room there.
-    const room = window.innerHeight - below - 8;
-    menu.style.width = `${at.width}px`;
-    menu.style.maxHeight = room >= LEAST_ROOM ? `${Math.min(320, room)}px` : '';
-  }
+  const below = at.bottom + 6;
   const fits = below + menu.offsetHeight <= window.innerHeight - 8;
   const top = fits ? below : at.top - 6 - menu.offsetHeight;
-  const left = fit ? at.left : Math.min(at.right, window.innerWidth - 8) - menu.offsetWidth;
+  const left = Math.min(at.right, window.innerWidth - 8) - menu.offsetWidth;
   menu.style.top = `${Math.max(8, top)}px`;
   menu.style.left = `${Math.max(8, left)}px`;
 }
@@ -43,10 +34,6 @@ export function Menu(props: {
   items: MenuItem[];
   anchor: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
-  /** As wide as the anchor, a field, and drawn as a layer over its card. */
-  fit?: boolean;
-  /** Said when there is no item. */
-  empty?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const enabled = () =>
@@ -57,7 +44,7 @@ export function Menu(props: {
     props.onOpenChange(open);
     if (!open) return;
     const menu = ref.current!;
-    place(menu, props.anchor.current!, !!props.fit);
+    place(menu, props.anchor.current!);
     menu.style.visibility = '';
     enabled()[0]?.focus();
     // The menu is fixed to the window, so it closes when the page scrolls under it, though
@@ -101,19 +88,15 @@ export function Menu(props: {
       onToggle={onToggle}
       onKeyDown={onKeyDown}
       className={cx(
-        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] max-sm:max-h-[min(23.5rem,calc(100dvh-1rem))] overflow-y-auto border p-1 text-ink shadow-menu',
-        props.fit ? 'rounded-control border-control-border bg-layer' : 'w-45 rounded-card border-border bg-raised',
+        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] max-sm:max-h-[min(23.5rem,calc(100dvh-1rem))] w-45 overflow-y-auto rounded-card border border-border bg-raised p-1 text-ink shadow-menu',
         // Scrolling past an end must not reach the page, whose scroll closes the menu.
         'overscroll-contain',
         // One grid for all items, so their hints start at one left edge.
         'grid-cols-[minmax(0,1fr)_auto] content-start gap-x-2.5 open:grid',
       )}
     >
-      {props.items.length === 0 && props.empty && (
-        <p className="col-span-full px-2.5 py-2 text-small text-muted">{props.empty}</p>
-      )}
       {props.items.map((item, index) => (
-        // Two machines can share a label.
+        // Two systems can share a name.
         <Fragment key={`${index} ${item.label}`}>
           {item.separated && <div role="separator" className="col-span-full my-1 border-t border-border" />}
           <button
