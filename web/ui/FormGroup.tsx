@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
 
+/** Two columns of fields, one when the @container around it is narrow. */
+export const formGrid =
+  'grid grid-cols-2 items-start gap-x-3.5 gap-y-2.5 @max-[25.8125rem]:grid-cols-1';
+
 /** A titled group of fields: two columns, one when narrow. A wide field takes col-span-full. */
 export function FormGroup({ legend, children }: { legend: string; children: ReactNode }) {
   return (
@@ -8,7 +12,7 @@ export function FormGroup({ legend, children }: { legend: string; children: Reac
         {legend}
       </legend>
       <div className="@container">
-        <div className="grid grid-cols-2 items-start gap-x-3.5 gap-y-2.5 @max-[25.8125rem]:grid-cols-1">
+        <div className={formGrid}>
           {children}
         </div>
       </div>

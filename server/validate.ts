@@ -24,6 +24,13 @@ export const isRecordOf = <T>(
 export const isTime = (value: unknown): value is string =>
   isString(value) && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
+/** A real calendar date "YYYY-MM-DD" in this century. */
+export const isDate = (value: unknown): value is string =>
+  isString(value) &&
+  /^20\d{2}-\d{2}-\d{2}$/.test(value) &&
+  // "2026-02-30" rolls over or is refused, so it does not come back the same.
+  new Date(`${value}T00:00:00Z`).toJSON()?.startsWith(value) === true;
+
 /** Distinct weekdays, 1 (Monday) to 7. */
 export const isWeekdays = (value: unknown): value is number[] =>
   Array.isArray(value) &&

@@ -10,6 +10,11 @@ import {
   isWeekdays,
 } from './validate.ts';
 
+// Shared with the form. Notion takes 2,000 characters in one piece of text.
+export const NAME_MAX = 100;
+export const MESSAGE_MAX = 1000;
+export const DAYS_MAX = 999;
+
 export type ReminderSchedule =
   | { kind: 'weekdays'; days: number[]; time: string }
   | { kind: 'everyNDays'; n: number; startDate: string; time: string }
@@ -27,7 +32,14 @@ export type Reminder = {
   activeSince: string;
 };
 
-export type ReminderRun = { status: string; at: string; error: string | null };
+export type ReminderRun = {
+  /** "attempting", "sent", "failed" or "unknown" (it may have been sent). */
+  status: string;
+  at: string;
+  error: string | null;
+  /** What went wrong, as Notion's side of it, so the interface can offer the fix. */
+  code?: string;
+};
 
 export type Block = {
   blockId: string;
@@ -37,11 +49,17 @@ export type Block = {
   tries: number;
 };
 
-export type ReminderView = Reminder & { next: string | null; last: ReminderRun | null };
+export type ReminderView = Reminder & {
+  next: string | null;
+  last: ReminderRun | null;
+  /** The last send never reached Notion, and the timer will try it again. */
+  willRetry: boolean;
+};
 
 export type NotionView = {
   connected: boolean;
   workspaceName: string;
+  notifyUserId: string;
   notifyUserName: string;
   people: { id: string; name: string }[];
 };

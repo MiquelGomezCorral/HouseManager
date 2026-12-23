@@ -51,7 +51,7 @@ export function Shell() {
             {state?.banners.map((text) => <Banner key={text}>{text}</Banner>)}
           </div>
         )}
-        <tab.View state={state} />
+        <tab.View state={state} unreachable={unreachable} />
       </main>
     </>
   );

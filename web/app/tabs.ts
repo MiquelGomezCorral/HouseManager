@@ -6,7 +6,7 @@ import { KitPage } from '../tabs/kit/KitPage.tsx';
 import { RemindersTab } from '../tabs/reminders/RemindersTab.tsx';
 
 /** `state` is null until the first answer arrives. */
-export type TabProps = { state: AppState | null };
+export type TabProps = { state: AppState | null; unreachable: boolean };
 
 export type Tab = { id: string; label: string; View: ComponentType<TabProps>; inBar: boolean };
 

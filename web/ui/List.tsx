@@ -1,6 +1,6 @@
 // One list is one container. A row is a grid (see styles.css) that folds with the list's width.
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { cx } from './cx.ts';
 
 export const List = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -8,6 +8,31 @@ export const List = ({ label, children }: { label: string; children: ReactNode }
     {children}
   </ul>
 );
+
+/** Stands where a list will be while it loads. Nothing shows for a load too short to notice. */
+export function ListSkeleton({ label }: { label: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShown(true), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!shown) return null;
+  return (
+    <div role="status" className="rounded-card border border-border bg-surface shadow-card">
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2].map((row) => (
+        <div
+          key={row}
+          aria-hidden
+          className="grid min-h-row animate-pulse content-center gap-2 border-border px-3.5 not-last:border-b"
+        >
+          <span className="h-3 w-40 max-w-1/2 rounded-chip bg-soft" />
+          <span className="h-2.5 w-64 max-w-3/4 rounded-chip bg-soft" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function ListRow(props: {
   /** Far left: the row's expander or its on/off switch. */

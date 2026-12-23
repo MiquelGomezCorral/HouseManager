@@ -5,7 +5,8 @@ import { Button } from './Button.tsx';
 import { cx } from './cx.ts';
 
 /**
- * A centred modal on the native dialog, open for as long as it is mounted. The element with
+ * A modal on the native dialog, open for as long as it is mounted. It opens centred and then
+ * keeps its top edge, so content that grows or shrinks moves nothing above it. The element with
  * data-autofocus gets the focus: the first field, or the safe choice of a confirmation.
  * Escape, the back gesture and the X only ask through onClose(), so a form can ask before it
  * drops what was typed.
@@ -31,7 +32,19 @@ export function Dialog(props: {
     const dialog = ref.current!;
     dialog.showModal();
     dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    return () => dialog.close();
+    // Fixes the top edge where centring put it; below it the dialog grows, then scrolls.
+    const place = () => {
+      dialog.style.marginTop = dialog.style.maxHeight = '';
+      const top = dialog.offsetTop;
+      dialog.style.marginTop = `${top}px`;
+      dialog.style.maxHeight = `calc(100dvh - ${top}px - 1rem)`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('resize', place);
+      dialog.close();
+    };
   }, []);
 
   return (

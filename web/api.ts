@@ -9,6 +9,9 @@ export type Poll = { state: AppState | null; unreachable: boolean };
 /** Set by the running poll, so that a change shows without waiting for the next round. */
 let refresh = () => {};
 
+/** "code" names the refused field or the fault. */
+export type RequestError = Error & { code?: string };
+
 /**
  * A request that changes something. Resolves with the server's answer; otherwise throws an
  * Error whose message can be shown. The state is fetched again either way.
@@ -28,7 +31,10 @@ export async function send<T = unknown>(
       throw new Error('The server cannot be reached.');
     });
     const answer = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(answer?.error?.message ?? `The server answered ${response.status}.`);
+    if (!response.ok) {
+      const message = answer?.error?.message ?? `The server answered ${response.status}.`;
+      throw Object.assign(new Error(message), { code: answer?.error?.code });
+    }
     return answer as T;
   } finally {
     refresh();

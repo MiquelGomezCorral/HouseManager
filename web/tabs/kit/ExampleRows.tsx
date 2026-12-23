@@ -1,5 +1,4 @@
 // Rows shaped like the device and reminder rows, built from kit parts.
-import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
 import { CpuIcon } from '@phosphor-icons/react/Cpu';
 import { DesktopTowerIcon } from '@phosphor-icons/react/DesktopTower';
 import { EyeIcon } from '@phosphor-icons/react/Eye';
@@ -8,20 +7,22 @@ import { HouseIcon } from '@phosphor-icons/react/House';
 import { PencilSimpleIcon } from '@phosphor-icons/react/PencilSimple';
 import { PowerIcon } from '@phosphor-icons/react/Power';
 import { TrashIcon } from '@phosphor-icons/react/Trash';
-import { type ReactNode, useId, useState } from 'react';
+import { type ComponentProps, type ReactNode, useId, useState } from 'react';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { cx } from '../../ui/cx.ts';
 import { TimeField } from '../../ui/Field.tsx';
-import { List, ListRow, RowToggle } from '../../ui/List.tsx';
+import { InfoLine } from '../../ui/InfoLine.tsx';
+import { List, ListRow, ListSkeleton, RowToggle } from '../../ui/List.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { SplitButton } from '../../ui/SplitButton.tsx';
-import { IconTile, StatusDot, StatusLine } from '../../ui/Status.tsx';
+import { IconTile, StatusLine } from '../../ui/Status.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { Tooltip } from '../../ui/Tooltip.tsx';
 import { WeekdayPicker } from '../../ui/WeekdayPicker.tsx';
+import { ReminderRow } from '../reminders/ReminderRow.tsx';
 
 type Route = { state: 'ok' | 'failed' | 'retrying' | 'off'; name: string; value: string; result: string };
 
@@ -252,64 +253,17 @@ function Row(props: {
   );
 }
 
-const results = {
-  sent: { word: 'Sent', color: undefined },
-  failed: { word: 'Failed', color: 'text-down-text' },
-  unsent: { word: 'Not sent yet', color: undefined },
-  sending: { word: 'Sending…', color: undefined },
-  unknown: { word: 'May have been sent', color: 'text-pending-text' },
-};
-
-function ReminderRow(props: {
-  title: string;
-  schedule: string;
-  page: string;
-  /** A warning that belongs to this row, shown under it. */
-  notice?: string;
+/** The tab's reminder row with its switch working on local state. */
+function ExampleReminder({
+  enabled = true,
+  page,
+  ...row
+}: Omit<ComponentProps<typeof ReminderRow>, 'enabled' | 'onToggle' | 'page'> & {
   enabled?: boolean;
-  status: keyof typeof results;
-  /** Missing while nothing was ever sent. */
-  when?: string;
-  onManage: () => void;
+  page: string;
 }) {
-  const [on, setOn] = useState(props.enabled ?? true);
-  const result = results[props.status];
-  return (
-    <ListRow
-      lead={<Switch label={`${props.title} reminder`} checked={on} onChange={(e) => setOn(e.target.checked)} />}
-      title={props.title}
-      description={
-        <span className="flex">
-          <span className="shrink-0 whitespace-pre">{props.schedule} · </span>
-          {/* Cuts itself and draws its focus ring inside: the row clips whatever sticks out.
-              The 3 px on each side keep the ring off the text. */}
-          <a
-            href="#/kit"
-            className="relative -ms-[3px] min-w-0 overflow-x-clip px-[3px] text-ellipsis font-semibold text-accent underline underline-offset-2 focus-visible:-outline-offset-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px]"
-          >
-            {props.page}
-            <ArrowSquareOutIcon aria-hidden className="ms-1 inline size-3" />
-          </a>
-        </span>
-      }
-      detail={
-        <div className="tabular-nums">
-          <p className={cx('flex items-center gap-1.75 text-small font-bold', result.color)}>
-            <StatusDot status={props.status} small />
-            {result.word}
-          </p>
-          {props.when && <p className="text-meta text-muted">{props.when}</p>}
-        </div>
-      }
-      action={
-        <Button aria-label={`Manage ${props.title}`} onClick={props.onManage}>
-          Manage
-        </Button>
-      }
-    >
-      {props.notice && <Banner className="mx-2 mb-2">{props.notice}</Banner>}
-    </ListRow>
-  );
+  const [on, setOn] = useState(enabled);
+  return <ReminderRow {...row} page={{ title: page, url: 'https://www.notion.so/' }} enabled={on} onToggle={setOn} />;
 }
 
 export function ExampleRows() {
@@ -322,61 +276,75 @@ export function ExampleRows() {
       </section>
       <section aria-labelledby="kit-reminders">
         <h2 id="kit-reminders" className="mb-2 text-body font-heavy">Reminder rows</h2>
-        <Banner action={{ label: 'Connect', onClick: () => setManaged('Connect') }} className="mb-2">
-          Not connected to Notion.
-        </Banner>
+        <div className="mb-2 grid gap-2">
+          <InfoLine
+            actions={
+              <Button variant="ghost" onClick={() => setManaged('Change key')}>
+                Change key
+              </Button>
+            }
+          >
+            Connected to Notion as My workspace · reminders notify Alex Doe
+          </InfoLine>
+          <Banner action={{ label: 'Connect', onClick: () => setManaged('Connect') }}>
+            Not connected. Reminders are not sent.
+          </Banner>
+        </div>
         <List label="Example reminders">
-          <ReminderRow
-            title="Water the fern"
+          <ExampleReminder
+            name="Water the fern"
             schedule="Mon and Thu at 09:00"
             page="Fern"
             status="sent"
             when="Mon 09:00"
             onManage={() => setManaged('Water the fern')}
           />
-          <ReminderRow
-            title="Descale the kettle"
+          <ExampleReminder
+            name="Descale the kettle"
             schedule="Every 3 days at 09:00"
             page="Kitchen"
             status="sent"
             when="2 days ago"
             onManage={() => setManaged('Descale the kettle')}
           />
-          <ReminderRow
-            title="Test the smoke alarm"
+          <ExampleReminder
+            name="Test the smoke alarm"
             schedule="Monthly, day 1 at 10:00"
             page="House things"
             enabled={false}
             status="failed"
             when="1 Dec 10:00"
-            notice="Page not shared with the Notion connection."
+            notice={{
+              text: 'Not shared with the integration.',
+              action: { label: 'Open page', href: 'https://www.notion.so/' },
+            }}
             onManage={() => setManaged('Test the smoke alarm')}
           />
-          <ReminderRow
-            title="Clean the air filter"
+          <ExampleReminder
+            name="Clean the air filter"
             schedule="Monthly, day 15 at 09:00"
             page="House things"
             status="unsent"
             onManage={() => setManaged('Clean the air filter')}
           />
-          <ReminderRow
-            title="Check the mailbox"
+          <ExampleReminder
+            name="Check the mailbox"
             schedule="Fri at 18:00"
             page="House things"
             status="unknown"
             when="Fri 18:00"
             onManage={() => setManaged('Check the mailbox')}
           />
-          <ReminderRow
-            title="Take out the recycling"
+          <ExampleReminder
+            name="Take out the recycling"
             schedule="Tue at 19:00"
             page="House things"
             status="sending"
             when="Tue 19:00"
             onManage={() => setManaged('Take out the recycling')}
           />
-          <ReminderRow
-            title="Change the water filter under the kitchen sink before the guests arrive"
+          <ExampleReminder
+            name="Change the water filter under the kitchen sink before the guests arrive"
             schedule="Every 90 days at 18:30"
             page="A page with a very long title that must be cut"
             status="sent"
@@ -384,6 +352,8 @@ export function ExampleRows() {
             onManage={() => setManaged('the water filter')}
           />
         </List>
+        <p className="mt-3 mb-2 text-small text-muted">While the list loads:</p>
+        <ListSkeleton label="Loading example reminders…" />
         <p aria-live="polite" className="mt-1 min-h-[1lh] text-meta text-muted">
           {managed && `Chosen: ${managed}`}
         </p>

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { env } from './env.ts';
 import { createApp } from './http.ts';
 import { jobs } from './jobs.ts';
+import { sendsDone } from './reminders-send.ts';
 import { routes } from './routes.ts';
 import { startScheduler } from './scheduler.ts';
 import { data, openData } from './store.ts';
@@ -55,6 +56,7 @@ async function stop(signal: NodeJS.Signals) {
     console.error('History was not saved:', error);
     process.exit(1);
   }
+  await sendsDone();
   await Promise.all([data.config.idle(), data.journal.idle(), data.secrets.idle()]);
   process.exit(0);
 }

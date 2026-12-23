@@ -1,0 +1,111 @@
+// The one reminder row, used by the tab and shown in the kit.
+import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
+import type { ReminderRun } from '../../../server/reminders-types.ts';
+import { Banner } from '../../ui/Banner.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { cx } from '../../ui/cx.ts';
+import { ListRow } from '../../ui/List.tsx';
+import { StatusDot } from '../../ui/Status.tsx';
+import { Switch } from '../../ui/Switch.tsx';
+
+export const RESULTS = {
+  sent: { word: 'Sent', color: undefined },
+  failed: { word: 'Failed', color: 'text-down-text' },
+  unsent: { word: 'Not sent yet', color: undefined },
+  sending: { word: 'Sending…', color: undefined },
+  unknown: { word: 'May have been sent', color: 'text-pending-text' },
+};
+
+export type Result = keyof typeof RESULTS;
+
+export function resultOf(run: ReminderRun | null): Result {
+  if (!run) return 'unsent';
+  if (run.status === 'attempting') return 'sending';
+  return run.status === 'sent' || run.status === 'unknown' ? run.status : 'failed';
+}
+
+export function ResultMark({ status }: { status: Result }) {
+  const { word, color } = RESULTS[status];
+  return (
+    <p className={cx('flex items-center gap-1.75 text-small font-bold', color)}>
+      <StatusDot status={status} small />
+      {word}
+    </p>
+  );
+}
+
+/** The page is where to look: to share it, or to see whether the line arrived. */
+export const opensPage = (run: ReminderRun) => run.code === 'not_shared' || run.status === 'unknown';
+
+export type RowNotice = {
+  text: string;
+  action?: { label: string; name?: string; onClick?: () => void; href?: string };
+};
+
+export function ReminderRow(props: {
+  name: string;
+  /** The schedule in words. */
+  schedule: string;
+  page: { title: string; url: string };
+  enabled: boolean;
+  onToggle: (enabled: boolean) => void;
+  /** The switch is being saved. */
+  saving?: boolean;
+  status: Result;
+  /** Missing while nothing was ever sent. */
+  when?: string;
+  /** A warning that belongs to this row, shown under it. */
+  notice?: RowNotice;
+  onManage: () => void;
+}) {
+  return (
+    <ListRow
+      lead={
+        <Switch
+          label={`${props.name} reminder`}
+          checked={props.enabled}
+          busy={props.saving}
+          onChange={(event) => props.onToggle(event.target.checked)}
+        />
+      }
+      title={props.name}
+      description={
+        <span className="flex">
+          {/* A long schedule leaves the page name some room. */}
+          <span className="max-w-7/10 shrink-0 overflow-hidden text-ellipsis whitespace-pre">
+            {props.schedule} ·{' '}
+          </span>
+          {/* Cuts itself and draws its focus ring inside: the row clips whatever sticks out.
+              The 3 px on each side keep the ring off the text. */}
+          <a
+            href={props.page.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={props.page.title}
+            className="relative -ms-[3px] min-w-0 overflow-x-clip px-[3px] text-ellipsis font-semibold text-accent underline underline-offset-2 focus-visible:-outline-offset-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px]"
+          >
+            {props.page.title}
+            <ArrowSquareOutIcon aria-hidden className="ms-1 inline size-3" />
+          </a>
+        </span>
+      }
+      detail={
+        <div className="tabular-nums">
+          <ResultMark status={props.status} />
+          {props.when && <p className="text-meta text-muted">{props.when}</p>}
+        </div>
+      }
+      action={
+        <Button aria-label={`Manage ${props.name}`} onClick={props.onManage}>
+          Manage
+        </Button>
+      }
+    >
+      {props.notice && (
+        <Banner className="mx-2 mb-2" action={props.notice.action}>
+          {props.notice.text}
+        </Banner>
+      )}
+    </ListRow>
+  );
+}

@@ -11,6 +11,8 @@ type FieldText = {
   hint?: string;
   error?: string;
   className?: string;
+  /** For the hint and error line, such as a height kept for a longer text. */
+  noteClassName?: string;
 };
 
 type ControlLinks = {
@@ -23,10 +25,14 @@ type ControlLinks = {
 const controlClass =
   'min-h-control w-full min-w-0 rounded-control border border-control-border bg-raised px-2.5 text-field text-ink disabled:bg-inset disabled:text-muted aria-invalid:border-down-text pointer-coarse:text-[1rem]';
 
-export function FieldNote({ id, hint, error }: { id: string; hint?: string; error?: string }) {
+export function FieldNote(props: { id: string; hint?: string; error?: string; className?: string }) {
+  const { id, hint, error } = props;
   if (!error && !hint) return null;
   return (
-    <p id={id} className={cx('mt-1 text-meta', error ? 'flex gap-1 text-down-text' : 'text-muted')}>
+    <p
+      id={id}
+      className={cx('mt-1 text-meta', error ? 'flex items-start gap-1 text-down-text' : 'text-muted', props.className)}
+    >
       {error && <WarningIcon aria-hidden className="mt-0.75 size-3.25 shrink-0" />}
       {error ?? hint}
     </p>
@@ -48,7 +54,7 @@ function Field(props: FieldText & { children: (links: ControlLinks) => ReactNode
         'aria-describedby': props.error || props.hint ? noteId : undefined,
         'aria-invalid': props.error ? true : undefined,
       })}
-      <FieldNote id={noteId} hint={props.hint} error={props.error} />
+      <FieldNote id={noteId} hint={props.hint} error={props.error} className={props.noteClassName} />
     </div>
   );
 }
@@ -59,10 +65,18 @@ export function TextField({
   hint,
   error,
   className,
+  noteClassName,
   ...input
 }: FieldText & Omit<ComponentProps<'input'>, 'placeholder'> & { placeholder: string }) {
   return (
-    <Field label={label} tag={tag} hint={hint} error={error} className={className}>
+    <Field
+      label={label}
+      tag={tag}
+      hint={hint}
+      error={error}
+      className={className}
+      noteClassName={noteClassName}
+    >
       {(links) => <input type="text" {...input} {...links} className={controlClass} />}
     </Field>
   );

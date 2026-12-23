@@ -1,3 +1,4 @@
+import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
 import { InfoIcon } from '@phosphor-icons/react/Info';
 import { XCircleIcon } from '@phosphor-icons/react/XCircle';
 import type { ReactNode } from 'react';
@@ -13,13 +14,18 @@ const tones = {
 export function Banner(props: {
   tone?: keyof typeof tones;
   children: ReactNode;
-  /** "name" is the button's accessible name, where its label does not say enough. */
-  action?: { label: string; name?: string; onClick: () => void };
+  /**
+   * "name" is the accessible name, where the label does not say enough. With "href" the action
+   * is a link that opens in a new tab.
+   */
+  action?: { label: string; name?: string; onClick?: () => void; href?: string };
   /** "none" inside a live region that already announces it. */
   role?: 'none';
   className?: string;
 }) {
   const { colors, Icon, weight } = tones[props.tone ?? 'danger'];
+  const actionClass =
+    'inline-flex min-h-6 shrink-0 items-center rounded-chip border border-current px-2 text-chip font-strong';
   return (
     <div
       role={props.role ?? 'status'}
@@ -31,16 +37,28 @@ export function Banner(props: {
     >
       <Icon aria-hidden weight={weight} className="size-3.75 shrink-0" />
       <p className="min-w-0 flex-1 text-pretty wrap-break-word">{props.children}</p>
-      {props.action && (
-        <button
-          type="button"
-          onClick={props.action.onClick}
-          aria-label={props.action.name}
-          className="min-h-6 shrink-0 rounded-chip border border-current px-2 text-chip font-strong"
-        >
-          {props.action.label}
-        </button>
-      )}
+      {props.action &&
+        (props.action.href ? (
+          <a
+            href={props.action.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={props.action.name}
+            className={cx(actionClass, 'gap-1')}
+          >
+            {props.action.label}
+            <ArrowSquareOutIcon aria-hidden className="size-3" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={props.action.onClick}
+            aria-label={props.action.name}
+            className={actionClass}
+          >
+            {props.action.label}
+          </button>
+        ))}
     </div>
   );
 }
