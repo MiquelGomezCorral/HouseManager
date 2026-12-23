@@ -1,4 +1,4 @@
-// The power control of a device (P29): turn on, with the system menu, turn off, or why neither.
+// The power control of a device: turn on, with the system menu, turn off, or why neither.
 import { CircleNotchIcon } from '@phosphor-icons/react/CircleNotch';
 import { EyeIcon } from '@phosphor-icons/react/Eye';
 import { PowerIcon } from '@phosphor-icons/react/Power';
@@ -81,7 +81,6 @@ export function PowerControl(props: {
   }
   return (
     <SplitButton
-      variant="tonal"
       icon={power}
       busy={sending}
       label={`Turn on ${name}`}

@@ -7,7 +7,7 @@ const EVERY_MS = 10_000;
  * The last state received stays while the server cannot be reached. `now` is the server's time
  * at that answer, run on since, so that ages keep growing; 0 before the first one.
  */
-export type Poll = { state: AppState | null; unreachable: boolean; now: number };
+type Poll = { state: AppState | null; unreachable: boolean; now: number };
 
 /** Set by the running poll, so that a change shows without waiting for the next round. */
 let refresh = () => {};

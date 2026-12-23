@@ -1,25 +1,24 @@
 import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
 import type { ReactNode } from 'react';
-import { Button, type ButtonVariant } from './Button.tsx';
+import { Button } from './Button.tsx';
 import type { MenuItem } from './Menu.tsx';
 import { MenuButton } from './MenuButton.tsx';
 
 /** The usual action, with the other choices in a menu beside it. */
 export function SplitButton(props: {
   children: ReactNode;
-  icon?: ReactNode;
-  variant?: ButtonVariant;
-  busy?: boolean;
+  icon: ReactNode;
+  busy: boolean;
   onClick: () => void;
-  /** The accessible name of the main button, where its text does not say enough. */
-  label?: string;
+  /** The accessible name of the main button, whose text does not say enough. */
+  label: string;
   menuLabel: string;
   items: MenuItem[];
 }) {
   return (
     <div className="flex w-full gap-0.5">
       <Button
-        variant={props.variant}
+        variant="tonal"
         icon={props.icon}
         busy={props.busy}
         onClick={props.onClick}
@@ -29,7 +28,7 @@ export function SplitButton(props: {
         {props.children}
       </Button>
       <MenuButton
-        variant={props.variant}
+        variant="tonal"
         disabled={props.busy}
         aria-label={props.menuLabel}
         icon={<CaretDownIcon />}

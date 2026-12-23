@@ -15,8 +15,7 @@ import { List, ListSkeleton } from '@/web/components/List.tsx';
 import { PageTitle } from '@/web/components/PageTitle.tsx';
 import { ForgetDialog, KeyCard, KeyDialog, PersonDialog } from './NotionConnection.tsx';
 import { ReminderPage } from './ReminderPage.tsx';
-import { opensPage, ReminderRow, resultOf, type RowNotice } from './ReminderRow.tsx';
-import { scheduleWords, shortWhen, whenWords } from './words.ts';
+import { opensPage, ReminderRow, type RowNotice } from './ReminderRow.tsx';
 
 /** The list, or the page at #/reminders/new or #/reminders/<id>. */
 export function RemindersTab({ state, unreachable, path }: TabProps) {
@@ -217,22 +216,16 @@ function Reminders({ state }: { state: AppState }) {
               return (
                 <ReminderRow
                   key={reminder.id}
-                  name={reminder.name}
-                  schedule={scheduleWords(reminder.schedule)}
-                  page={{ title: reminder.pageTitle, url: reminder.pageUrl }}
+                  reminder={reminder}
+                  now={now}
                   enabled={stored ? reminder.enabled : (change?.value ?? reminder.enabled)}
                   saving={change?.value !== undefined && change.savedAt === undefined}
                   onToggle={(value) => void toggle(reminder, value)}
-                  status={resultOf(reminder.last)}
-                  willRetry={reminder.willRetry}
-                  when={reminder.last ? whenWords(reminder.last.at, now) : undefined}
-                  shortWhen={reminder.last ? shortWhen(reminder.last.at, now) : undefined}
                   notice={
                     unsaved
                       ? { text: `Not saved. ${unsaved}` }
                       : noticeOf(reminder, notion.connected, () => setAsking('key'))
                   }
-                  manageHref={`#/reminders/${reminder.id}`}
                 />
               );
             })}

@@ -1,4 +1,3 @@
-import { WarningIcon } from '@phosphor-icons/react/Warning';
 import { XIcon } from '@phosphor-icons/react/X';
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Banner } from './Banner.tsx';
@@ -24,12 +23,8 @@ export function Dialog(props: {
   title: string;
   /** Why the server refused the last action, shown above the buttons. */
   error?: string;
-  /**
-   * A line above the buttons, such as the question before typed input is dropped. A form that
-   * passes it, empty or not, keeps one line there for it and for the refusal, so neither moves
-   * a button: write both to fit that line. Without it a refusal may take more lines.
-   */
-  note?: string;
+  /** Leaves one line of room above the buttons, as a form's dialog wants. */
+  roomy?: boolean;
   /** An action is running and its answer closes the dialog: onClose() is not called meanwhile. */
   busy?: boolean;
   footer: ReactNode;
@@ -39,7 +34,6 @@ export function Dialog(props: {
   /** A press that began outside: a text selection dragged out of the dialog must not close it. */
   const pressedOutside = useRef(false);
   const titleId = useId();
-  const oneLine = props.note !== undefined;
   const close = () => !props.busy && props.onClose();
 
   // A layout effect, so a dialog that is unmounted closes while still on the page and the
@@ -119,26 +113,15 @@ export function Dialog(props: {
       </div>
       {/* The line above the buttons is for forms only. */}
       <div className="shrink-0 border-border px-5 pt-3.5 pb-5 in-[dialog:has(form)]:border-t max-sm:px-4 max-sm:pb-4">
-        <div className={cx(oneLine && 'mb-2.5 min-h-[1lh] text-small')}>
+        <div className={cx(props.roomy && 'mb-2.5 min-h-[1lh] text-small')}>
+          {/* Always there, so a screen reader announces the refusal when it comes. */}
           <div role="alert">
-            {/* The note answers the last press, so it takes the refusal's place. */}
-            {props.error &&
-              !props.note &&
-              (oneLine ? (
-                <p className="flex items-center gap-1.75 text-down-text">
-                  <WarningIcon aria-hidden className="size-3.25 shrink-0" />
-                  {props.error}
-                </p>
-              ) : (
-                <Banner role="none" className="mb-2.5">
-                  {props.error}
-                </Banner>
-              ))}
+            {props.error && (
+              <Banner role="none" className="mb-2.5">
+                {props.error}
+              </Banner>
+            )}
           </div>
-          {/* Always there, so a screen reader announces the text when it comes. */}
-          <p role="status" className="text-small text-muted">
-            {props.note}
-          </p>
         </div>
         <div className="flex justify-end gap-2 max-sm:*:flex-1">{props.footer}</div>
       </div>

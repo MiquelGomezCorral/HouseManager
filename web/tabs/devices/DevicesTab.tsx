@@ -1,9 +1,9 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/MagnifyingGlass';
 import { PlusIcon } from '@phosphor-icons/react/Plus';
 import { PowerIcon } from '@phosphor-icons/react/Power';
-import { type ComponentProps, useEffect, useRef, useState } from 'react';
-import type { DeviceHistoryView, DeviceView } from '@/server/devices-types.ts';
-import { read, send } from '@/web/functions/api.ts';
+import { useEffect, useRef, useState } from 'react';
+import type { DeviceView } from '@/server/devices-types.ts';
+import { send } from '@/web/functions/api.ts';
 import type { TabProps } from '@/web/constants/tabs.ts';
 import { useReturnFocus } from '@/web/functions/useRoute.ts';
 import { Banner } from '@/web/components/Banner.tsx';
@@ -20,47 +20,6 @@ import { duration, STATES } from './words.ts';
 
 const power = (id: string, action: 'wake' | 'off' | 'boot', systemId?: string) =>
   send('POST', `/api/devices/${id}/power`, { action, systemId });
-
-// Kept outside the list, so a row is still open on the way back from a device's page.
-const openRows = new Set<string>();
-
-/**
- * The history of an open row, read when it opens and again with each answer of the server,
- * which brings a new device object. A poll that fails keeps the old one.
- */
-function useHistory(device: DeviceView, open: boolean) {
-  const [last, setLast] = useState<{ history: DeviceHistoryView | null; historyFailed: boolean }>({
-    history: null,
-    historyFailed: false,
-  });
-  useEffect(() => {
-    if (!open) return;
-    let stale = false;
-    read<DeviceHistoryView>(`/api/devices/${device.id}/history`).then(
-      (history) => !stale && setLast({ history, historyFailed: false }),
-      // The last good read stays on screen until the next one.
-      () => !stale && setLast(({ history }) => ({ history, historyFailed: true })),
-    );
-    return () => {
-      stale = true;
-    };
-  }, [device, open]);
-  return last;
-}
-
-function LiveRow(
-  props: Omit<ComponentProps<typeof DeviceRow>, 'history' | 'historyFailed' | 'open' | 'onToggle'>,
-) {
-  const { id } = props.device;
-  const [open, setOpen] = useState(() => openRows.has(id));
-  const history = useHistory(props.device, open);
-  function toggle() {
-    if (open) openRows.delete(id);
-    else openRows.add(id);
-    setOpen(!open);
-  }
-  return <DeviceRow {...props} {...history} open={open} onToggle={toggle} />;
-}
 
 const dryRunBanner = (
   <Banner tone="info" className="mb-3">
@@ -179,7 +138,7 @@ function DeviceList({ state, now }: TabProps) {
           {state ? (
             <List label="Devices">
               {devices.map((device) => (
-                <LiveRow
+                <DeviceRow
                   key={device.id}
                   device={device}
                   now={now}

@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Sizes are the XS size of the row-options mockup, in real pixels. */
+/* Sizes are in real pixels, drawn for the compact (XS) size of the rows. */
 @theme {
   --font-sans: system-ui, sans-serif;
 

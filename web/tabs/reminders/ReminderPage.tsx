@@ -11,7 +11,7 @@ import { AutocompleteField } from '@/web/components/Autocomplete.tsx';
 import { ConfirmDialog } from '@/web/components/ConfirmDialog.tsx';
 import { cx } from '@/web/functions/cx.ts';
 import { TextAreaField, TextField, TimeField } from '@/web/components/Field.tsx';
-import { fieldGrid, footerButtons, FormPage, Group, type PageSection } from '@/web/components/FormPage.tsx';
+import { fieldGrid, FormPage, Group, type PageSection } from '@/web/components/FormPage.tsx';
 import { Segmented } from '@/web/components/Segmented.tsx';
 import { useDiscard } from '@/web/functions/useDiscard.ts';
 import { WeekdayPicker } from '@/web/components/WeekdayPicker.tsx';
@@ -32,7 +32,7 @@ const DAY_COUNTS = ['2', '3', '5', '7', '10', '14', '15', '20', '30'];
 const FIELDS = ['name', 'message', 'days', 'n', 'startDate', 'day', 'time'];
 const PAGE_FAULTS = ['page', 'not_shared', 'archived', 'refused'];
 
-type Form = {
+type Draft = {
   name: string;
   page: string;
   message: string;
@@ -44,7 +44,7 @@ type Form = {
   time: string;
 };
 
-function formOf(reminder: ReminderView | undefined, today: string): Form {
+function draftOf(reminder: ReminderView | undefined, today: string): Draft {
   const schedule = reminder?.schedule;
   return {
     name: reminder?.name ?? '',
@@ -59,7 +59,7 @@ function formOf(reminder: ReminderView | undefined, today: string): Form {
   };
 }
 
-function scheduleOf({ kind, days, n, startDate, day, time }: Form): ReminderSchedule {
+function scheduleOf({ kind, days, n, startDate, day, time }: Draft): ReminderSchedule {
   if (kind === 'weekdays') return { kind, days, time };
   if (kind === 'everyNDays') return { kind, n: Number(n), startDate, time };
   return { kind, day: Number(day), time };
@@ -73,24 +73,24 @@ export function ReminderPage(props: {
   unreachable: boolean;
 }) {
   const saved = props.reminder;
-  const [initial] = useState(() => formOf(saved, dayOf(props.now)));
-  const [form, setForm] = useState(initial);
+  const [initial] = useState(() => draftOf(saved, dayOf(props.now)));
+  const [draft, setDraft] = useState(initial);
   const [busy, setBusy] = useState<'save' | 'delete'>();
   const [failure, setFailure] = useState<RequestError>();
   const [confirming, setConfirming] = useState(false);
   // Where the list puts the focus: this reminder's "Manage", else "New reminder".
   const back = saved ? `a[href="#/reminders/${saved.id}"]` : '[data-primary]';
   const discard = useDiscard(() => closePage('#/reminders', back));
-  const formRef = useRef<HTMLFormElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const formId = useId();
   const sendNow = useSendNow(saved, props.unreachable);
   useBackOnline(props.unreachable, setFailure);
 
-  const set = (change: Partial<Form>) => {
-    setForm((before) => ({ ...before, ...change }));
+  const set = (change: Partial<Draft>) => {
+    setDraft((before) => ({ ...before, ...change }));
   };
   const canSend = props.notion.connected && props.notion.notifyUserId !== '';
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   // A form typed back to what is saved has nothing to lose.
   useEffect(() => {
     if (!dirty) discard.clean();
@@ -104,7 +104,7 @@ export function ReminderPage(props: {
   // A refused field gets the focus, and its words come into view with it.
   useEffect(() => {
     if (!failure || ![...FIELDS, ...PAGE_FAULTS].includes(failure.code ?? '')) return;
-    const input = formRef.current?.querySelector<HTMLElement>(
+    const input = form.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"], fieldset[aria-describedby] input',
     );
     input?.focus();
@@ -126,10 +126,10 @@ export function ReminderPage(props: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const { name, message } = form;
+    const { name, message } = draft;
     // An untouched page is not sent, so the rest saves while Notion cannot be reached.
-    const page = saved && form.page === initial.page ? undefined : form.page;
-    const body = { name, message, page, schedule: scheduleOf(form) };
+    const page = saved && draft.page === initial.page ? undefined : draft.page;
+    const body = { name, message, page, schedule: scheduleOf(draft) };
     void request(
       'save',
       () => (saved ? send('PUT', `/api/reminders/${saved.id}`, body) : send('POST', '/api/reminders', body)),
@@ -142,7 +142,7 @@ export function ReminderPage(props: {
     if (!reminder.enabled) {
       return 'Switched off: nothing is sent.';
     }
-    if (JSON.stringify(scheduleOf(form)) !== JSON.stringify(scheduleOf(initial))) {
+    if (JSON.stringify(scheduleOf(draft)) !== JSON.stringify(scheduleOf(initial))) {
       return 'Next send: shown after saving.';
     }
     if (!reminder.next) {
@@ -154,7 +154,7 @@ export function ReminderPage(props: {
   const code = failure?.code ?? '';
   const fieldError = (field: string) => (code === field ? failure?.message : undefined);
   const pageError = PAGE_FAULTS.includes(code) ? failure?.message : undefined;
-  const dialogError =
+  const footerError =
     confirming || FIELDS.includes(code) || PAGE_FAULTS.includes(code) ? undefined : failure?.message;
 
   // What saving cannot unblock comes first.
@@ -175,7 +175,7 @@ export function ReminderPage(props: {
   return (
     <form
       id={formId}
-      ref={formRef}
+      ref={form}
       noValidate
       onSubmit={submit}
       onChange={() => {
@@ -185,7 +185,7 @@ export function ReminderPage(props: {
     >
       <FormPage
         eyebrow={saved ? 'Edit reminder' : 'Add reminder'}
-        title={form.name.trim() || 'New reminder'}
+        title={draft.name.trim() || 'New reminder'}
         sections={sections}
         actions={
           saved && [
@@ -208,8 +208,11 @@ export function ReminderPage(props: {
             },
           ]
         }
-        error={dialogError}
-        {...footerButtons({ formId, discard, saving: busy === 'save', busy: Boolean(busy) })}
+        error={footerError}
+        formId={formId}
+        discard={discard}
+        saving={busy === 'save'}
+        busy={Boolean(busy)}
       >
         <Group id="reminder" title="What to send" help="The Notion page and the message you get there.">
           <div className={fieldGrid}>
@@ -218,13 +221,13 @@ export function ReminderPage(props: {
               required
               placeholder="Water the fern…"
               autoComplete="off"
-              value={form.name}
+              value={draft.name}
               onChange={(event) => set({ name: event.target.value })}
               error={fieldError('name')}
               data-autofocus={saved ? undefined : true}
             />
             <PageField
-              value={form.page}
+              value={draft.page}
               onChange={(page) => set({ page })}
               connected={props.notion.connected}
               saved={saved && { pageId: saved.pageId, title: saved.pageTitle }}
@@ -236,7 +239,7 @@ export function ReminderPage(props: {
               required
               placeholder="The fern needs water…"
               rows={3}
-              value={form.message}
+              value={draft.message}
               onChange={(event) => set({ message: event.target.value })}
               error={fieldError('message')}
               className="col-span-full"
@@ -247,23 +250,23 @@ export function ReminderPage(props: {
         <Group id="schedule" title="When to send" help="How often it repeats and at what time.">
           <div className={fieldGrid}>
             <div className="col-span-full">
-              <Segmented label="Repeats" options={KINDS} value={form.kind} onChange={(kind) => set({ kind })} />
+              <Segmented label="Repeats" options={KINDS} value={draft.kind} onChange={(kind) => set({ kind })} />
             </div>
             {/* The three kinds share one cell, as tall as the tallest, so that choosing another
                 moves nothing. */}
             <div className="col-span-full grid *:col-start-1 *:row-start-1 *:min-w-0">
-              <div className={cx(form.kind !== 'weekdays' && 'invisible')}>
+              <div className={cx(draft.kind !== 'weekdays' && 'invisible')}>
                 <WeekdayPicker
                   label="Days"
                   required
-                  value={form.days}
+                  value={draft.days}
                   onChange={(days) => set({ days })}
                   error={fieldError('days')}
                 />
               </div>
               {/* Side by side on a phone too: stacked, they would make the cell twice as tall. */}
               <div
-                className={cx('grid grid-cols-2 items-start gap-x-4', form.kind !== 'everyNDays' && 'invisible')}
+                className={cx('grid grid-cols-2 items-start gap-x-4', draft.kind !== 'everyNDays' && 'invisible')}
               >
                 <AutocompleteField
                   label="Every (days)"
@@ -283,7 +286,7 @@ export function ReminderPage(props: {
                       set({ n });
                     },
                   }))}
-                  value={form.n}
+                  value={draft.n}
                   onValueChange={(n) => set({ n })}
                   error={fieldError('n')}
                 />
@@ -292,12 +295,12 @@ export function ReminderPage(props: {
                   required
                   type="date"
                   placeholder="YYYY-MM-DD"
-                  value={form.startDate}
+                  value={draft.startDate}
                   onChange={(event) => set({ startDate: event.target.value })}
                   error={fieldError('startDate')}
                 />
               </div>
-              <div className={cx(form.kind !== 'monthly' && 'invisible')}>
+              <div className={cx(draft.kind !== 'monthly' && 'invisible')}>
                 {/* The explanation stands beside the label and the input, no taller than both, so
                     the three kinds stay one height. In a narrow group it goes under the input and
                     takes no room while another kind is chosen. */}
@@ -309,14 +312,14 @@ export function ReminderPage(props: {
                     fieldError('day')
                       ? '@min-[28rem]:row-start-2'
                       : '@min-[28rem]:row-span-2 @min-[28rem]:row-start-1',
-                    form.kind !== 'monthly' && 'hidden',
+                    draft.kind !== 'monthly' && 'hidden',
                   )}
                   label="Day of the month"
                   required
                   hint="Days 29, 30 and 31 do not exist in every month. In a shorter month the reminder goes out on that month's last day: day 31 is sent on 30 April and on 28 February (29 in a leap year)."
                   placeholder="For example 15"
                   inputMode="numeric"
-                  value={form.day}
+                  value={draft.day}
                   onChange={(event) => set({ day: event.target.value })}
                   error={fieldError('day')}
                 />
@@ -325,7 +328,7 @@ export function ReminderPage(props: {
             <TimeField
               label="Time"
               required
-              value={form.time}
+              value={draft.time}
               onChange={(event) => set({ time: event.target.value })}
               error={fieldError('time')}
             />

@@ -101,7 +101,8 @@ export function inputOf(draft: Draft): DeviceInput {
 }
 
 export const nameOf = (system: SystemDraft) => system.label.trim() || OS[system.os];
-export const systemId = (system: SystemDraft) => `system-${system.key}`;
+/** The id of a system's box on the page. */
+export const boxId = (system: SystemDraft) => `system-${system.key}`;
 
 /**
  * The systems of `next`, a change of `draft` that no longer uses SSH: each SSH value that fails its
@@ -114,12 +115,12 @@ export function mendedSystems(draft: Draft, next: Draft, device: DeviceView | un
     const problems = deviceProblems(inputOf({ ...next, systems }), device?.isHost);
     const bad = new Set(problems.map((problem) => problem.field));
     return systems.map((system, index) => {
-      const next = { ...system };
+      const mended = { ...system };
       for (const part of SSH_PARTS) {
         if (!bad.has(systemField(FIELD[part], index, count))) continue;
-        next[part] = from.find((each) => each.id === system.id)?.[part] ?? '';
+        mended[part] = from.find((each) => each.id === system.id)?.[part] ?? '';
       }
-      return next;
+      return mended;
     });
   };
   return mend(mend(draft.systems, draftOf(device).systems), []);

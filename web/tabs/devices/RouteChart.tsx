@@ -1,4 +1,4 @@
-// The last 24 hours (P13, P30): one strip per route, each minute answered, failed or not checked.
+// The last 24 hours: one strip per route, each minute answered, failed or not checked.
 import { Fragment, useId } from 'react';
 import { cx } from '@/web/functions/cx.ts';
 import { summary } from './words.ts';

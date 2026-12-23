@@ -1,4 +1,4 @@
-// What an opened device row shows (P30): systems, connections, the 24 hours, hardware and schedule.
+// What an opened device row shows: systems, connections, the 24 hours, hardware and schedule.
 import { type ReactNode, useId } from 'react';
 import {
   type DeviceHistoryView,

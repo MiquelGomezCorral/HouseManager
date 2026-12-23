@@ -6,7 +6,7 @@ import '@/web/styles/globals.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* The mockup draws its icons in the bold weight. */}
+    {/* One weight for every icon, set here once: bold. */}
     <IconContext.Provider value={{ weight: 'bold' }}>
       <App />
     </IconContext.Provider>

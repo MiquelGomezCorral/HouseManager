@@ -133,7 +133,7 @@ function ConnectionDialog(props: {
           if (!change.busy) discard.leave();
         }}
         title={props.title}
-        note=""
+        roomy
         footer={
           <>
             <Button variant="quiet" size="lg" onClick={discard.leave} disabled={change.busy}>

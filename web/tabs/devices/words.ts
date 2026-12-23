@@ -57,7 +57,7 @@ export function describe(device: DeviceView, now: number): string {
   return state ? `${sentence} · ${state}` : sentence;
 }
 
-export type Connection = DeviceView['routes'][number];
+type Connection = DeviceView['routes'][number];
 
 /** Which status of several Tailscale addresses speaks for the device: only one system runs. */
 const SPEAKS: RouteStatus[] = ['ok', 'retrying', 'checking', 'failed'];

@@ -3,7 +3,7 @@
 // and the index stay under the top bar while the groups scroll.
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { ListIcon } from '@phosphor-icons/react/List';
-import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from './Button.tsx';
 import { DiscardDialog } from './DiscardDialog.tsx';
 import { cx } from '@/web/functions/cx.ts';
@@ -21,7 +21,7 @@ export type PageSection = {
 };
 
 /** Listed under the sections, below a rule, in the same style. */
-export type PageAction = {
+type PageAction = {
   label: string;
   icon: ReactNode;
   danger?: boolean;
@@ -78,9 +78,13 @@ export function FormPage(props: {
   title: string;
   sections: PageSection[];
   actions?: PageAction[];
-  /** The buttons of the footer. */
-  cancel: ReactNode;
-  save: ReactNode;
+  /** The id of the form that Save sends. */
+  formId: string;
+  /** What useDiscard returns: Cancel asks through it. */
+  discard: { asking: boolean; leave: () => void; stay: () => void; drop: () => void };
+  saving: boolean;
+  /** Another action of the page is running. */
+  busy?: boolean;
   error?: string;
   children: ReactNode;
 }) {
@@ -191,40 +195,20 @@ export function FormPage(props: {
 
       <div className="page-footer fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface shadow-menu">
         <div className="mx-auto flex max-w-page items-center justify-between gap-3 px-5 py-2.5 max-sm:px-3.5">
-          {props.cancel}
+          <Button variant="quiet" size="lg" onClick={props.discard.leave} disabled={props.saving || props.busy}>
+            Cancel
+          </Button>
+          <DiscardDialog discard={props.discard} />
           <p role="alert" className="min-w-0 text-center text-small text-down-text">
             {props.error}
           </p>
-          {props.save}
+          <Button variant="primary" size="lg" type="submit" form={props.formId} busy={props.saving}>
+            {props.saving ? 'Saving…' : 'Save'}
+          </Button>
         </div>
       </div>
     </div>
   );
-}
-
-/** The footer's Cancel and Save, the same on every form page. */
-export function footerButtons(props: {
-  formId: string;
-  discard: { asking: boolean; leave: () => void; stay: () => void; drop: () => void };
-  saving: boolean;
-  /** Another action of the page is running. */
-  busy?: boolean;
-}) {
-  return {
-    cancel: (
-      <>
-        <Button variant="quiet" size="lg" onClick={props.discard.leave} disabled={props.saving || props.busy}>
-          Cancel
-        </Button>
-        <DiscardDialog discard={props.discard} />
-      </>
-    ),
-    save: (
-      <Button variant="primary" size="lg" type="submit" form={props.formId} busy={props.saving}>
-        {props.saving ? 'Saving…' : 'Save'}
-      </Button>
-    ),
-  };
 }
 
 /** One group of a form page, on its own background. */
@@ -235,7 +219,6 @@ export function Group(props: {
   help?: ReactNode;
   /** Makes it closed at first, with this at the right of its title. */
   summary?: string;
-  ref?: Ref<HTMLElement>;
   children: ReactNode;
 }) {
   const titleId = `${props.id}-title`;
@@ -252,7 +235,6 @@ export function Group(props: {
   );
   return (
     <section
-      ref={props.ref}
       id={props.id}
       tabIndex={-1}
       aria-labelledby={titleId}

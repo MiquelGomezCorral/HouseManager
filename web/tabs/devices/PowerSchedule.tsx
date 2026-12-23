@@ -1,4 +1,4 @@
-// The power schedule of a device (P19, P30), edited on its page, and the record of an action.
+// The power schedule of a device, edited on its page, and the record of an action.
 import { type KeyboardEvent, useState } from 'react';
 import { bootTargets, type Device, type DeviceView, type PowerRun, systemName } from '@/server/devices-types.ts';
 import { cx } from '@/web/functions/cx.ts';

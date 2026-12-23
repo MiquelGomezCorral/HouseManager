@@ -16,7 +16,7 @@ import { Segmented } from '@/web/components/Segmented.tsx';
 import { SortableList, sortableGutter } from '@/web/components/SortableList.tsx';
 import { StatusDot } from '@/web/components/Status.tsx';
 import { cx } from '@/web/functions/cx.ts';
-import { blankSystem, nameOf, type SystemDraft, systemId, usesSsh } from './draft.ts';
+import { blankSystem, boxId, nameOf, type SystemDraft, usesSsh } from './draft.ts';
 import { exact, fieldProps, type FormProps } from './fields.ts';
 
 const OS_ICONS = { linux: <LinuxLogoIcon />, windows: <WindowsLogoIcon />, macos: <AppleLogoIcon /> };
@@ -73,7 +73,7 @@ export function SystemsGroup(
     const body = `${formId}-${each.key}`;
     const toggle = () => (shown ? setClosed([...closed, each.key]) : open(each.key));
     return (
-      <div id={systemId(each)} tabIndex={-1} className="min-w-0 rounded-card border border-border bg-surface">
+      <div id={boxId(each)} tabIndex={-1} className="min-w-0 rounded-card border border-border bg-surface">
         {/* The whole bar collapses the box, the name is its button for the keyboard. */}
         <div
           className={cx(

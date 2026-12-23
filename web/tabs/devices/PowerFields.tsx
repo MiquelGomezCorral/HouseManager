@@ -10,7 +10,7 @@ const WAYS = {
 } as const;
 
 export function PowerFields(props: {
-  /** The host is never turned on from here, so it has no turn-on select (P33). */
+  /** The host is never turned on from here, so it has no turn-on select. */
   host: boolean;
   value: Power;
   /** The power-scripts folder; undefined while it loads, null when it cannot be read. */

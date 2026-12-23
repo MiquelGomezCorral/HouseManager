@@ -1,4 +1,4 @@
-// One device: its row (P29) and what the row opens (P30).
+// One device: its row and what the row opens.
 import { CpuIcon } from '@phosphor-icons/react/Cpu';
 import { DesktopTowerIcon } from '@phosphor-icons/react/DesktopTower';
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
@@ -9,8 +9,9 @@ import { HouseIcon } from '@phosphor-icons/react/House';
 import { LaptopIcon } from '@phosphor-icons/react/Laptop';
 import { PencilSimpleIcon } from '@phosphor-icons/react/PencilSimple';
 import { TrashIcon } from '@phosphor-icons/react/Trash';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DeviceHistoryView, DeviceView } from '@/server/devices-types.ts';
+import { read } from '@/web/functions/api.ts';
 import { Banner } from '@/web/components/Banner.tsx';
 import { Chip } from '@/web/components/Chip.tsx';
 import { cx } from '@/web/functions/cx.ts';
@@ -56,16 +57,37 @@ function Marks({ device, now }: { device: DeviceView; now: number }) {
   );
 }
 
+// Kept outside the rows, so a row is still open on the way back from a device's page.
+const openRows = new Set<string>();
+
+/**
+ * The history of an open row, read when it opens and again with each answer of the server,
+ * which brings a new device object. A poll that fails keeps the old one.
+ */
+function useHistory(device: DeviceView, open: boolean) {
+  const [last, setLast] = useState<{ history: DeviceHistoryView | null; historyFailed: boolean }>({
+    history: null,
+    historyFailed: false,
+  });
+  useEffect(() => {
+    if (!open) return;
+    let stale = false;
+    read<DeviceHistoryView>(`/api/devices/${device.id}/history`).then(
+      (history) => !stale && setLast({ history, historyFailed: false }),
+      // The last good read stays on screen until the next one.
+      () => !stale && setLast(({ history }) => ({ history, historyFailed: true })),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [device, open]);
+  return last;
+}
+
 export function DeviceRow(props: {
   device: DeviceView;
   /** The server's time, for ages. */
   now: number;
-  /** The last good read; null before the first one. */
-  history: DeviceHistoryView | null;
-  /** The newest read failed. */
-  historyFailed: boolean;
-  open: boolean;
-  onToggle: () => void;
   /** The address of the device's page. */
   editHref: string;
   onRemove: () => void;
@@ -73,7 +95,9 @@ export function DeviceRow(props: {
   /** Opens the question before a turn-off. */
   onTurnOff: () => void;
 }) {
-  const { device, now, history } = props;
+  const { device, now } = props;
+  const [open, setOpen] = useState(() => openRows.has(device.id));
+  const { history, historyFailed } = useHistory(device, open);
   // Also how a page that closes finds the row's chevron again.
   const panel = `panel-${device.id}`;
   const Icon = ICONS[device.kind];
@@ -90,6 +114,12 @@ export function DeviceRow(props: {
       : undefined;
   const warning = refused ?? failed;
 
+  function toggle() {
+    if (open) openRows.delete(device.id);
+    else openRows.add(device.id);
+    setOpen(!open);
+  }
+
   async function turnOn(action: 'wake' | 'boot', systemId?: string) {
     setSending(true);
     setRefused(undefined);
@@ -104,14 +134,7 @@ export function DeviceRow(props: {
 
   return (
     <ListRow
-      lead={
-        <RowToggle
-          open={props.open}
-          onToggle={props.onToggle}
-          label={`Details of ${device.name}`}
-          controls={panel}
-        />
-      }
+      lead={<RowToggle open={open} onToggle={toggle} label={`Details of ${device.name}`} controls={panel} />}
       mark={<IconTile icon={<Icon />} status={device.state} statusLabel={STATES[device.state]} />}
       title={device.name}
       chip={
@@ -172,10 +195,8 @@ export function DeviceRow(props: {
           </Banner>
         </div>
       )}
-      <div id={panel} hidden={!props.open} className="border-t border-border px-3.5 py-3">
-        {props.open && (
-          <DeviceDetails device={device} now={now} history={history} historyFailed={props.historyFailed} />
-        )}
+      <div id={panel} hidden={!open} className="border-t border-border px-3.5 py-3">
+        {open && <DeviceDetails device={device} now={now} history={history} historyFailed={historyFailed} />}
       </div>
     </ListRow>
   );

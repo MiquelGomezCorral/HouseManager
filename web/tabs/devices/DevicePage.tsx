@@ -1,4 +1,4 @@
-// The page that adds and edits a device (P32), with what the network offers (P35).
+// The page that adds and edits a device, with suggestions of what the network offers.
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
 import { NotepadIcon } from '@phosphor-icons/react/Notepad';
 import { PowerIcon } from '@phosphor-icons/react/Power';
@@ -8,20 +8,20 @@ import { TrashIcon } from '@phosphor-icons/react/Trash';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { deviceProblems, type DeviceView, type NetworkView } from '@/server/devices-types.ts';
-import { footerButtons, FormPage, type PageSection } from '@/web/components/FormPage.tsx';
+import { FormPage, type PageSection } from '@/web/components/FormPage.tsx';
 import { read, send } from '@/web/functions/api.ts';
 import { useDiscard } from '@/web/functions/useDiscard.ts';
 import { useRead } from '@/web/functions/useRead.ts';
 import { closePage } from '@/web/functions/useRoute.ts';
 import { DeviceGroup } from '@/web/tabs/devices/page/DeviceGroup.tsx';
 import {
+  boxId,
   type Draft,
   draftOf,
   inputOf,
   mendedSystems,
   nameOf,
   type SystemDraft,
-  systemId,
   usesSsh,
 } from '@/web/tabs/devices/page/draft.ts';
 import { MoreGroup } from '@/web/tabs/devices/page/MoreGroup.tsx';
@@ -47,7 +47,7 @@ export function DevicePage({
   const [removing, setRemoving] = useState(false);
   /** The collapsed systems, by their keys. */
   const [closed, setClosed] = useState<string[]>([]);
-  // Read once when the page opens, never with the poll (P35).
+  // Read once when the page opens, never with the poll: these are only the lists to pick from.
   const network = useRead(loadNetwork);
   const scripts = useRead(loadScripts);
   const discard = useDiscard(() => closePage('#/devices', device && `[aria-controls="panel-${device.id}"]`));
@@ -67,16 +67,7 @@ export function DevicePage({
     setClosed((before) => before.filter((each) => each !== key));
   };
 
-  /** Adds, removes or reorders systems. Errors are numbered by position, so they go. */
-  function setSystems(systems: SystemDraft[]) {
-    discard.edited();
-    flushSync(() => {
-      setErrors({});
-      set({ systems });
-    });
-  }
-
-  // Not setSystems(): the library redraws the drop itself, in one go.
+  /** A new list of systems. Errors are numbered by position, so they go. */
   function reorderSystems(systems: SystemDraft[]) {
     discard.edited();
     setErrors({});
@@ -84,10 +75,19 @@ export function DevicePage({
   }
 
   /**
+   * The same, drawn at once, for an add or a remove: the focus moves right after. A drop does
+   * without it, as the drag library redraws that itself, in one go.
+   */
+  function setSystems(systems: SystemDraft[]) {
+    flushSync(() => reorderSystems(systems));
+  }
+
+  /**
    * Leaving SSH hides its fields: a value there that fails its rule would block the save unseen.
    * It goes back to the stored one, or to blank when there is none or that one fails too.
    */
   function changePower(change: Partial<Power>) {
+    discard.edited();
     const next = { ...draft, ...change };
     setErrors({});
     if (usesSsh(next)) return set(change);
@@ -154,7 +154,7 @@ export function DevicePage({
     { id: 'power', label: 'Power', icon: <PowerIcon /> },
     { id: 'systems', label: 'Systems', icon: <TerminalWindowIcon /> },
     ...draft.systems.map((each) => ({
-      id: systemId(each),
+      id: boxId(each),
       label: nameOf(each),
       sub: true,
       reveal: () => open(each.key),
@@ -186,20 +186,13 @@ export function DevicePage({
           ]
         }
         error={refusal}
-        {...footerButtons({ formId, discard, saving })}
+        formId={formId}
+        discard={discard}
+        saving={saving}
       >
         <DeviceGroup device={device} draft={draft} errors={errors} set={set} picked={picked} />
         <NetworkGroup device={device} draft={draft} errors={errors} set={set} picked={picked} network={network} />
-        <PowerGroup
-          device={device}
-          draft={draft}
-          errors={errors}
-          scripts={scripts}
-          onChange={(change) => {
-            discard.edited();
-            changePower(change);
-          }}
-        />
+        <PowerGroup device={device} draft={draft} errors={errors} scripts={scripts} onChange={changePower} />
         <SystemsGroup
           draft={draft}
           errors={errors}

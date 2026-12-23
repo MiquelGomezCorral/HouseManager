@@ -12,7 +12,7 @@ const variants = {
   danger: 'border-transparent [--fill:var(--color-danger)] text-on-danger',
 };
 
-export type ButtonVariant = keyof typeof variants;
+type ButtonVariant = keyof typeof variants;
 
 /** What every button is shaped like. The "after" grows the touch target to 40 px, not the button. */
 export const buttonShape =
