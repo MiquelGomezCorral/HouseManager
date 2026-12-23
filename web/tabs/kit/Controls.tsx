@@ -69,7 +69,7 @@ export function Controls() {
             Remove
           </Button>
           <Button variant="plain" icon={<TrashIcon />} aria-label="Delete the example" />
-          <Button variant="soft" className="max-w-52">
+          <Button className="max-w-52">
             <span className="truncate">A label far longer than the room it has</span>
           </Button>
         </Line>

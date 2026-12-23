@@ -95,7 +95,11 @@ export function RouteChart({ routes, end, failed }: { routes: Strip[]; end: numb
     <div>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 className="font-bold">Last 24 hours</h3>
-        <p role={failed ? 'status' : undefined} className={cx('text-small tabular-nums', failed && 'text-down-text')}>
+        {/* On a phone always a line of its own, so the strips do not move when the text arrives. */}
+        <p
+          role={failed ? 'status' : undefined}
+          className={cx('text-small tabular-nums max-[40rem]:basis-full', failed && 'text-down-text')}
+        >
           {failed ? 'Could not be read. Trying again.' : loaded.length > 0 ? summary(loaded) : 'Loading…'}
         </p>
       </div>

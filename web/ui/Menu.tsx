@@ -83,6 +83,10 @@ export function Menu(props: {
       onKeyDown={onKeyDown}
       className={cx(
         'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] overflow-y-auto rounded-card border border-border bg-raised p-1 text-ink shadow-menu',
+        // Scrolling past an end must not reach the page, whose scroll closes the menu.
+        'overscroll-contain',
+        // One grid for all items, so their hints start at one left edge.
+        'grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 open:grid',
         props.wide ? 'w-72 max-w-[calc(100vw-1rem)]' : 'w-45',
       )}
     >
@@ -98,9 +102,9 @@ export function Menu(props: {
             ref.current!.togglePopover(false);
             item.onSelect();
           }}
-          className="flex min-h-control w-full items-center justify-between gap-2.5 rounded-control px-2.5 text-left text-small font-strong focus:bg-accent-soft focus:text-on-accent-soft focus-visible:-outline-offset-3 enabled:hover:bg-accent-soft enabled:hover:text-on-accent-soft disabled:text-muted"
+          className="col-span-full grid min-h-control w-full grid-cols-subgrid items-center rounded-control px-2.5 text-left text-small font-strong focus:bg-accent-soft focus:text-on-accent-soft focus-visible:-outline-offset-3 enabled:hover:bg-accent-soft enabled:hover:text-on-accent-soft disabled:text-muted"
         >
-          <span className="truncate" title={item.label}>
+          <span className={cx('truncate', !item.hint && 'col-span-full')} title={item.label}>
             {item.label}
           </span>
           {item.hint && <span className="text-meta font-normal text-muted">{item.hint}</span>}

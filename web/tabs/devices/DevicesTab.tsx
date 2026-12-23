@@ -16,8 +16,11 @@ import { duration, STATES } from './words.ts';
 
 const loadNetwork = () => read<NetworkView>('/api/network');
 
-/** The history of an open row, read when it opens and again with each poll. */
-function useHistory(id: string, open: boolean, now: number) {
+/**
+ * The history of an open row, read when it opens and again with each answer of the server,
+ * which brings a new device object. A poll that fails keeps the old one.
+ */
+function useHistory(device: DeviceView, open: boolean) {
   const [last, setLast] = useState<{ history: DeviceHistoryView | null; historyFailed: boolean }>({
     history: null,
     historyFailed: false,
@@ -25,7 +28,7 @@ function useHistory(id: string, open: boolean, now: number) {
   useEffect(() => {
     if (!open) return;
     let stale = false;
-    read<DeviceHistoryView>(`/api/devices/${id}/history`).then(
+    read<DeviceHistoryView>(`/api/devices/${device.id}/history`).then(
       (history) => !stale && setLast({ history, historyFailed: false }),
       // The last good read stays on screen until the next one.
       () => !stale && setLast(({ history }) => ({ history, historyFailed: true })),
@@ -33,7 +36,7 @@ function useHistory(id: string, open: boolean, now: number) {
     return () => {
       stale = true;
     };
-  }, [id, open, now]);
+  }, [device, open]);
   return last;
 }
 
@@ -41,32 +44,52 @@ function LiveRow(
   props: Omit<ComponentProps<typeof DeviceRow>, 'history' | 'historyFailed' | 'open' | 'onToggle'>,
 ) {
   const [open, setOpen] = useState(false);
-  const history = useHistory(props.device.id, open, props.now);
+  const history = useHistory(props.device, open);
   return <DeviceRow {...props} {...history} open={open} onToggle={() => setOpen(!open)} />;
 }
 
-export function DevicesTab({ state }: TabProps) {
+export function DevicesTab({ state, now }: TabProps) {
   // The device as it was when its dialog opened, so a poll never overwrites what is typed.
   const [form, setForm] = useState<{ device?: DeviceView } | null>(null);
   const [removing, setRemoving] = useState<DeviceView | null>(null);
-  /** The device just removed. Its row goes with a later state, and the focus with the row. */
-  const removed = useRef<string>(undefined);
+  /**
+   * Set when a dialog may leave the focus on the page body; `done` turns true once the state shows
+   * what it did. The empty page and the list each have their own "Add device" button, so the browser
+   * cannot give the focus back when one takes the other's place; a removed row goes too.
+   */
+  const settled = useRef<{
+    done: (devices: DeviceView[]) => boolean;
+    /** Where the removed row was, and how far down the page was then. */
+    removed?: { row: number; scrollY: number };
+  }>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!removed.current || state?.devices.some((device) => device.id === removed.current)) return;
-    removed.current = undefined;
-    // With the last row gone, this is the button of the empty state.
-    if (document.activeElement === document.body) addButton.current?.focus();
+    if (form || removing || !state || !settled.current?.done(state.devices)) return;
+    const { removed } = settled.current;
+    settled.current = undefined;
+    if (document.activeElement !== document.body) return;
+    // The chevron now in the removed one's place, or of the new last row.
+    const chevrons = document.querySelectorAll<HTMLElement>('ul[aria-label="Devices"] [aria-controls]');
+    const target = (removed && chevrons[Math.min(removed.row, chevrons.length - 1)]) || addButton.current!;
+    // The state may come late: a page moved since then stays where it is. A page that only got
+    // shorter has not been moved.
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    const unmoved = removed && Math.abs(window.scrollY - Math.min(removed.scrollY, end)) < 2;
+    target.focus({ preventScroll: true });
+    if (unmoved) target.scrollIntoView({ block: 'nearest' });
   });
 
   // While the first state loads, the page already has the shape of a list, so nothing jumps.
   const devices = state?.devices ?? [];
-  const now = state ? Date.parse(state.now) : 0;
   const up = devices.filter((device) => device.state === 'up').length;
   const checked = Math.max(0, ...devices.map((device) => Date.parse(device.lastCheckAt ?? '') || 0));
   const lastCheck = checked ? `Last check ${duration(now - checked)} ago` : 'Not checked yet';
+  const openNew = () => {
+    settled.current = { done: () => true };
+    setForm({});
+  };
   const add = (
-    <Button ref={addButton} variant="primary" size="lg" icon={<PlusIcon />} onClick={() => setForm({})}>
+    <Button ref={addButton} variant="primary" size="lg" icon={<PlusIcon />} onClick={openNew}>
       Add device
     </Button>
   );
@@ -117,11 +140,11 @@ export function DevicesTab({ state }: TabProps) {
       {form && (
         <DeviceForm
           device={form.device}
-          save={(input) =>
-            form.device
-              ? send('PUT', `/api/devices/${form.device.id}`, input)
-              : send('POST', '/api/devices', input)
-          }
+          save={async (input) => {
+            if (form.device) return send('PUT', `/api/devices/${form.device.id}`, input);
+            const { id } = await send<{ id: string }>('POST', '/api/devices', input);
+            settled.current = { done: (devices) => devices.some((device) => device.id === id) };
+          }}
           loadNetwork={loadNetwork}
           onClose={() => setForm(null)}
         />
@@ -131,7 +154,10 @@ export function DevicesTab({ state }: TabProps) {
           name={removing.name}
           remove={async () => {
             await send('DELETE', `/api/devices/${removing.id}`);
-            removed.current = removing.id;
+            settled.current = {
+              done: (devices) => devices.every((device) => device.id !== removing.id),
+              removed: { row: devices.findIndex((device) => device.id === removing.id), scrollY: window.scrollY },
+            };
           }}
           onClose={() => setRemoving(null)}
         />

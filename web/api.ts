@@ -3,8 +3,11 @@ import type { AppState } from '../server/routes.ts';
 
 const EVERY_MS = 10_000;
 
-/** The last state received stays while the server cannot be reached. */
-export type Poll = { state: AppState | null; unreachable: boolean };
+/**
+ * The last state received stays while the server cannot be reached. `now` is the server's time
+ * at that answer, run on since, so that ages keep growing; 0 before the first one.
+ */
+export type Poll = { state: AppState | null; unreachable: boolean; now: number };
 
 /** Set by the running poll, so that a change shows without waiting for the next round. */
 let refresh = () => {};
@@ -64,13 +67,15 @@ export async function send<T = unknown>(
  * once more if a request is already in flight, as that one may hold the old state.
  */
 export function useAppState(): Poll {
-  const [poll, setPoll] = useState<Poll>({ state: null, unreachable: false });
+  const [poll, setPoll] = useState<Poll>({ state: null, unreachable: false, now: 0 });
 
   useEffect(() => {
     let timer: number | undefined;
     let running = false;
     let again = false;
     let stopped = false;
+    /** When the last answer came, by this machine's clock. */
+    let answeredAt = 0;
 
     async function load() {
       window.clearTimeout(timer);
@@ -79,9 +84,13 @@ export function useAppState(): Poll {
       again = false;
       try {
         const state = await read<AppState>('/api/state');
-        if (!stopped) setPoll({ state, unreachable: false });
+        answeredAt = Date.now();
+        if (!stopped) setPoll({ state, unreachable: false, now: Date.parse(state.now) });
       } catch {
-        if (!stopped) setPoll((last) => ({ state: last.state, unreachable: true }));
+        const since = Date.now() - answeredAt;
+        if (!stopped) {
+          setPoll(({ state }) => ({ state, unreachable: true, now: state ? Date.parse(state.now) + since : 0 }));
+        }
       }
       running = false;
       if (again) return load();

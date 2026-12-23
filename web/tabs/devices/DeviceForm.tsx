@@ -14,6 +14,7 @@ import {
   systemField,
 } from '../../../server/devices-types.ts';
 import { Button } from '../../ui/Button.tsx';
+import { cx } from '../../ui/cx.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { SelectField, TextAreaField, TextField } from '../../ui/Field.tsx';
 import { FormGroup } from '../../ui/FormGroup.tsx';
@@ -54,6 +55,9 @@ const HARDWARE = [
   ['gpu', 'GPU', 'Built in'],
   ['disks', 'Disks', '1 TB SSD'],
 ] as const;
+
+/** The fields of a system that only SSH uses, hidden while it is not chosen. */
+const SSH_PARTS = ['sshUser', 'sshPort', 'bootEntry'] as const;
 
 const blankSystem = (key: string, os: SystemDraft['os']): SystemDraft => ({
   key,
@@ -185,22 +189,26 @@ export function DeviceForm(props: {
       systems: before.systems.map((system, at) => (at === index ? { ...system, ...change } : system)),
     }));
 
-  /** Leaving SSH hides its fields: a value there that fails its rule would block the save unseen. */
+  /**
+   * Leaving SSH hides its fields: a value there that fails its rule would block the save unseen.
+   * It goes back to the stored one, or to blank when there is none or that one fails too.
+   */
   function changeOff(off: string) {
     if (off === 'ssh') return set({ off });
-    const problems = deviceProblems(inputOf({ ...draft, off }), device?.isHost);
-    const bad = new Set(problems.map((problem) => problem.field));
-    const kept = (field: string, index: number, value: string) =>
-      bad.has(systemField(field, index, count)) ? '' : value;
-    set({
-      off,
-      systems: draft.systems.map((system, index) => ({
-        ...system,
-        sshUser: kept(FIELD.sshUser, index, system.sshUser),
-        sshPort: kept(FIELD.sshPort, index, system.sshPort),
-        bootEntry: kept(FIELD.bootEntry, index, system.bootEntry),
-      })),
-    });
+    /** Each failing value is replaced by the one `from` has for that system, or by blank. */
+    const mend = (systems: SystemDraft[], from: SystemDraft[]) => {
+      const problems = deviceProblems(inputOf({ ...draft, off, systems }), device?.isHost);
+      const bad = new Set(problems.map((problem) => problem.field));
+      return systems.map((system, index) => {
+        const next = { ...system };
+        for (const part of SSH_PARTS) {
+          if (!bad.has(systemField(FIELD[part], index, count))) continue;
+          next[part] = from.find((each) => each.id === system.id)?.[part] ?? '';
+        }
+        return next;
+      });
+    };
+    set({ off, systems: mend(mend(draft.systems, draftOf(device).systems), []) });
   }
 
   /** What a picked value changes; a pick is typing, too. */
@@ -249,22 +257,16 @@ export function DeviceForm(props: {
     }
   }
 
-  // While a save runs, its answer decides: the dialog neither closes nor asks.
-  const leave = () => {
-    if (!saving) discard.leave();
-  };
-
   const tailscale = (index: number): MenuItem[] | null | undefined =>
     network &&
     (network.tailscale?.map((machine) => ({
       label: machine.address,
-      hint: machine.online ? (
-        <span className="inline-flex items-center gap-1 text-ok-text">
-          <StatusDot status="up" small />
-          online
+      // "offline" keeps the dot's place, unseen, so both words start at one left edge.
+      hint: (
+        <span className={cx('inline-flex items-center gap-1', machine.online && 'text-ok-text')}>
+          <StatusDot status="up" small className={machine.online ? undefined : 'invisible'} />
+          {machine.online ? 'online' : 'offline'}
         </span>
-      ) : (
-        'offline'
       ),
       onSelect: () => {
         const name = draft.name.trim() ? draft.name : machine.address;
@@ -375,15 +377,16 @@ export function DeviceForm(props: {
 
   return (
     <Dialog
-      onClose={leave}
+      onClose={discard.leave}
       title={device ? `Edit ${device.name}` : 'Add device'}
       wide
       // An old refusal goes while the next try runs.
       error={saving ? undefined : refusal}
       note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : ''}
+      busy={saving}
       footer={
         <>
-          <Button variant="quiet" size="lg" onClick={leave} disabled={saving}>
+          <Button variant="quiet" size="lg" onClick={discard.leave} disabled={saving}>
             {discard.asking ? 'Discard' : 'Cancel'}
           </Button>
           <Button variant="primary" size="lg" type="submit" form={formId} busy={saving}>

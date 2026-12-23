@@ -26,6 +26,13 @@ const SOURCES = ['manual', 'schedule'] as const;
 
 export const OS: Record<(typeof SYSTEM_OS)[number], string> = { linux: 'Linux', windows: 'Windows' };
 
+/** A system goes by its label, or its OS word. Unnamed ones that share the word show their address. */
+export function systemName(system: System, systems: System[]): string {
+  if (system.label) return system.label;
+  const shared = systems.filter((each) => !each.label && each.os === system.os).length > 1;
+  return shared ? system.address : OS[system.os];
+}
+
 export type System = {
   id: string;
   label: string;

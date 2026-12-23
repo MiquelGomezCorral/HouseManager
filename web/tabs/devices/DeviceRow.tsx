@@ -12,7 +12,7 @@ import { PencilSimpleIcon } from '@phosphor-icons/react/PencilSimple';
 import { PowerIcon } from '@phosphor-icons/react/Power';
 import { TrashIcon } from '@phosphor-icons/react/Trash';
 import { useId } from 'react';
-import type { DeviceHistoryView, DeviceView } from '../../../server/devices-types.ts';
+import { type DeviceHistoryView, type DeviceView, OS } from '../../../server/devices-types.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { cx } from '../../ui/cx.ts';
@@ -21,7 +21,7 @@ import { Section } from '../../ui/Section.tsx';
 import { IconTile, StatusLine } from '../../ui/Status.tsx';
 import { Tooltip } from '../../ui/Tooltip.tsx';
 import { RouteChart } from './RouteChart.tsx';
-import { describe, duration, scheduleLine, STATES, systemName } from './words.ts';
+import { describe, duration, scheduleLine, STATES } from './words.ts';
 
 const ICONS = {
   pc: DesktopTowerIcon,
@@ -96,30 +96,34 @@ function Facts({ device }: { device: DeviceView }) {
     ['RAM', ram],
     ['GPU', gpu],
     ['Disks', disks],
-    ['MAC address', device.mac ?? ''],
-    [
-      several ? 'Systems' : 'System',
-      device.systems
-        .map((system, index) => systemName(system) + (several && index === 0 ? ' (default)' : ''))
-        .join(', '),
-    ],
-  ];
+    ['LAN IP', device.lanIp],
+    ['MAC address', device.mac],
+  ] as const;
   return (
-    <dl className="grid grid-cols-3 gap-x-6 gap-y-3 rounded-control bg-inset px-4 py-3.5 max-sm:grid-cols-2">
+    <dl className="grid grid-cols-3 gap-x-6 gap-y-3 rounded-control bg-inset px-4 py-3.5 wrap-break-word max-sm:grid-cols-2">
       {facts.map(([name, value]) => (
-        // A long value takes a whole line on a phone rather than breaking.
-        <div key={name} className={cx('min-w-0', value.length > 15 && 'max-sm:col-span-full')}>
+        <div key={name} className="min-w-0">
           <dt className="text-meta text-muted">{name}</dt>
-          <dd className={cx('wrap-break-word', !value && 'text-muted')}>{value || 'Not added'}</dd>
+          <dd className={cx(!value && 'text-muted')}>{value || 'Not added'}</dd>
         </div>
       ))}
+      {/* Name and address of each system, in full here as the row cuts a long one. */}
+      <div className="col-span-full min-w-0">
+        <dt className="text-meta text-muted">{several ? 'Systems' : 'System'}</dt>
+        {device.systems.map((system, index) => (
+          <dd key={system.id}>
+            {system.label || OS[system.os]}
+            {several && index === 0 && ' (default)'} · {system.address}
+          </dd>
+        ))}
+      </div>
     </dl>
   );
 }
 
 export function DeviceRow(props: {
   device: DeviceView;
-  /** The server's time of this state, for ages. */
+  /** The server's time, for ages. */
   now: number;
   /** The last good read; null before the first one. */
   history: DeviceHistoryView | null;
@@ -154,10 +158,11 @@ export function DeviceRow(props: {
       <div id={panel} hidden={!props.open} className="border-t border-border px-3.5 py-3">
         {props.open && (
           <RouteChart
-            routes={device.routes.map(({ key, label }) => ({
+            routes={device.routes.map(({ key, label, address }) => ({
               key,
               label,
-              slots: history?.routes.find((route) => route.key === key)?.slots,
+              // A kept read may be of an earlier address, whose day is not this one's.
+              slots: history?.routes.find((route) => route.key === key && route.address === address)?.slots,
             }))}
             end={history ? Date.parse(history.end) : now - (now % 60_000)}
             failed={props.historyFailed}

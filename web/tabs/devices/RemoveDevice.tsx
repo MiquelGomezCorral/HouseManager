@@ -31,8 +31,7 @@ export function RemoveDevice(props: {
       busy={busy}
       error={error}
       onConfirm={confirm}
-      // While the request runs, its answer closes the dialog.
-      onClose={() => !busy && props.onClose()}
+      onClose={props.onClose}
     >
       <p>It leaves this list with its history and notes. The computer is not changed.</p>
     </ConfirmDialog>

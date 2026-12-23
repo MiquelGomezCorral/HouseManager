@@ -9,7 +9,7 @@ import { useTab } from './useTab.ts';
 
 export function Shell() {
   const tab = useTab();
-  const { state, unreachable } = useAppState();
+  const { state, unreachable, now } = useAppState();
 
   useEffect(() => {
     document.title = `${tab.label} · HouseManager`;
@@ -51,7 +51,7 @@ export function Shell() {
             {state?.banners.map((text) => <Banner key={text}>{text}</Banner>)}
           </div>
         )}
-        <tab.View state={state} unreachable={unreachable} />
+        <tab.View state={state} unreachable={unreachable} now={now} />
       </main>
     </>
   );

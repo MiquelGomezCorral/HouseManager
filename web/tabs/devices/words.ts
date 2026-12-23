@@ -1,5 +1,5 @@
 // How the devices tab puts stored values and times into words.
-import { type Device, type DeviceView, OS } from '../../../server/devices-types.ts';
+import { type Device, type DeviceView, systemName } from '../../../server/devices-types.ts';
 
 export const KINDS: Record<Device['kind'], { label: string; noun: string }> = {
   pc: { label: 'PC', noun: 'PC' },
@@ -17,17 +17,15 @@ export const STATES: Record<DeviceView['state'], string> = {
   checking: 'Checking',
 };
 
-/** A length of time in its largest whole unit. */
+/** A length of time in its largest whole unit. The space does not break, here and below. */
 export function duration(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
-  if (seconds < 60) return `${seconds} s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
-  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h`;
+  if (seconds < 60) return `${seconds}\u00a0s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}\u00a0min`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}\u00a0h`;
   const days = Math.floor(seconds / 86_400);
-  return days === 1 ? '1 day' : `${days} days`;
+  return days === 1 ? '1\u00a0day' : `${days}\u00a0days`;
 }
-
-export const systemName = (system: Device['systems'][number]) => system.label || OS[system.os];
 
 /** The one line under a device's name, such as "Dual-boot PC · Ubuntu" or "NAS · down 3 days". */
 export function describe(device: DeviceView, now: number): string {
@@ -40,7 +38,7 @@ export function describe(device: DeviceView, now: number): string {
   const answered = Math.max(0, ...device.routes.map((route) => Date.parse(route.lastOkAt ?? '') || 0));
   const running = device.systems.find((system) => system.id === device.runningSystemId);
   const state = {
-    up: count > 1 && running ? systemName(running) : '',
+    up: count > 1 && running ? systemName(running, device.systems) : '',
     down: answered ? `down ${duration(now - answered)}` : 'down',
     starting: 'starting',
     checking: 'checking',
@@ -65,11 +63,20 @@ export function scheduleLine({ schedule, systems }: DeviceView): string {
   const parts = [
     on.enabled &&
       on.days.length > 0 &&
-      `Turn on at ${on.time}, ${days(on.days)}${system ? `, into ${systemName(system)}` : ''}.`,
+      `Turn on at ${on.time}, ${days(on.days)}${system ? `, into ${systemName(system, systems)}` : ''}.`,
     off.enabled && off.days.length > 0 && `Turn off at ${off.time}, ${days(off.days)}.`,
   ].filter(Boolean);
   return parts.join(' ') || 'No times are set.';
 }
+
+/** An outage's length in full, without an empty part: "48 min", "24 h", "11 h 48 min". */
+const minutes = (count: number) =>
+  [count >= 60 && `${Math.floor(count / 60)}\u00a0h`, count % 60 > 0 && `${count % 60}\u00a0min`]
+    .filter(Boolean)
+    .join(' ');
+
+/** Minutes of the day that may go unchecked without a word: the running one, a restart. */
+const UNSAID = 30;
 
 /**
  * The 24 hours of a device in words. A minute counts as answered when any route answered,
@@ -90,10 +97,14 @@ export function summary(routes: string[]): string {
       out = true;
     }
   }
-  if (answered + failed === 0) return 'Not checked yet';
+  const checked = answered + failed;
+  if (checked === 0) return 'Not checked yet';
   // Rounded down, so 100% is only said when nothing failed.
-  const share = `${Math.floor((answered / (answered + failed)) * 1000) / 10}% answered`;
-  if (outages === 0) return `${share}, no outage`;
-  const time = failed < 60 ? `${failed} min` : `${Math.floor(failed / 60)} h ${failed % 60} min`;
-  return `${share}, ${outages} ${outages === 1 ? 'outage' : 'outages'}, ${time}`;
+  const share = `${Math.floor((answered / checked) * 1000) / 10}% answered`;
+  const found =
+    outages === 0
+      ? `${share}, no outage`
+      : `${share}, ${outages} ${outages === 1 ? 'outage' : 'outages'}, ${minutes(failed)}`;
+  // The share and the outages are of what was checked, which may be far from the whole day.
+  return routes[0].length - checked > UNSAID ? `${duration(checked * 60_000)} checked: ${found}` : found;
 }

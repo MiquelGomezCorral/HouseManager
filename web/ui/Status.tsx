@@ -65,9 +65,9 @@ export function IconTile(props: { icon: ReactNode; status: Status; statusLabel: 
 const lines = {
   ok: { Icon: CheckCircleIcon, weight: 'fill', mark: 'text-ok-text', result: '' },
   failed: { Icon: XCircleIcon, weight: 'fill', mark: 'text-down-text', result: 'text-down-text' },
-  retrying: { Icon: ArrowsClockwiseIcon, weight: 'bold', mark: 'text-pending-text', result: 'text-pending-text' },
+  retrying: { Icon: ArrowsClockwiseIcon, weight: undefined, mark: 'text-pending-text', result: 'text-pending-text' },
   off: { Icon: MinusCircleIcon, weight: 'fill', mark: 'text-muted', result: 'text-muted' },
-  checking: { Icon: CircleDashedIcon, weight: 'bold', mark: 'text-muted', result: 'text-muted' },
+  checking: { Icon: CircleDashedIcon, weight: undefined, mark: 'text-muted', result: 'text-muted' },
 } as const;
 
 /** One line of a status list, such as a route: mark, name, value and result. */

@@ -5,8 +5,8 @@ import { DevicesTab } from '../tabs/devices/DevicesTab.tsx';
 import { KitPage } from '../tabs/kit/KitPage.tsx';
 import { RemindersTab } from '../tabs/reminders/RemindersTab.tsx';
 
-/** `state` is null until the first answer arrives. */
-export type TabProps = { state: AppState | null; unreachable: boolean };
+/** `state` is null until the first answer arrives. For `now`, see Poll in api.ts. */
+export type TabProps = { state: AppState | null; unreachable: boolean; now: number };
 
 export type Tab = { id: string; label: string; View: ComponentType<TabProps>; inBar: boolean };
 

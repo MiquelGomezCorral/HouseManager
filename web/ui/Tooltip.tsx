@@ -22,14 +22,15 @@ export function Tooltip({
   // Opened by a click: a tap gives no hover and, on iOS, no focus.
   const [pinned, setPinned] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  // Asked as the focus comes: Chrome calls a clicked button focus-visible after any key press.
+  const [tabbed, setTabbed] = useState(false);
 
   // On the document: a hovered or tapped tooltip need not hold the focus.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setPinned(false);
-      // Only while shown, or it would stay hidden at the next keyboard focus.
-      if (root.current!.matches(':hover, :focus-within')) setDismissed(true);
+      setDismissed(true);
     };
     const onPointerDown = (event: PointerEvent) => {
       if (!root.current!.contains(event.target as Node)) setPinned(false);
@@ -48,9 +49,9 @@ export function Tooltip({
       // A row stretches this span: beside the button and the text, the click stays the row's.
       className="group pointer-events-none relative inline-flex justify-center *:pointer-events-auto"
       onPointerEnter={() => setDismissed(false)}
-      // Not while focus is inside: after Escape the focus alone would show it again.
-      onPointerLeave={(event) => {
-        if (!event.currentTarget.matches(':focus-within')) setDismissed(false);
+      onFocus={(event) => {
+        setDismissed(false);
+        setTabbed(event.target.matches(':focus-visible'));
       }}
       onBlur={() => {
         setPinned(false);
@@ -84,10 +85,10 @@ export function Tooltip({
           'absolute right-0 bottom-full z-20 w-max max-w-52 pb-1.5',
           pinned ? 'visible' : 'invisible',
           // Focus from the keyboard only: a click leaves the focus, and its second click closes.
-          !dismissed && 'group-has-focus-visible:visible group-hover:visible',
+          !dismissed && cx('group-hover:visible', tabbed && 'group-has-focus-visible:visible'),
         )}
       >
-        <span className="block rounded-control bg-ink px-2.5 py-1.5 text-meta font-semibold text-background">
+        <span className="block rounded-control border border-transparent bg-ink px-2.5 py-1.5 text-meta font-semibold text-background">
           {text}
         </span>
       </span>

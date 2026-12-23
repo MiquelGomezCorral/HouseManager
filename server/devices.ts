@@ -7,9 +7,9 @@ import {
   type DevicesState,
   type DeviceView,
   FIELD,
-  OS,
   systemField,
   type SystemInput,
+  systemName,
 } from './devices-types.ts';
 import { env } from './env.ts';
 import { isThisHost } from './hostself.ts';
@@ -18,7 +18,7 @@ import type { Job } from './jobs.ts';
 import { readNetwork } from './network.ts';
 import { ping } from './ping.ts';
 import { data } from './store.ts';
-import { isRecord, isString, newId } from './validate.ts';
+import { isHostName, isRecord, isString, newId } from './validate.ts';
 import { createWatch, readSlots, writeSlot } from './watch.ts';
 
 /** Ids of the devices that are the machine this server runs on, as last looked up. */
@@ -48,14 +48,9 @@ function existing(id: string): Device {
 /** The addresses that are watched: one per system, then the LAN IP. */
 function routesOf(device: Device) {
   const { systems, lanIp } = device;
-  // Two unnamed systems with one OS cannot both go by its word: they show their address.
-  const shared = (os: string) => systems.filter((each) => !each.label && each.os === os).length > 1;
   const named = systems.map((system) => ({
     key: system.id,
-    label:
-      systems.length === 1
-        ? 'Tailscale'
-        : system.label || (shared(system.os) ? system.address : OS[system.os]),
+    label: systems.length === 1 ? 'Tailscale' : systemName(system, systems),
     address: system.address,
   }));
   return lanIp ? [...named, { key: 'lan', label: 'LAN', address: lanIp }] : named;
@@ -229,7 +224,16 @@ function build(input: DeviceInput, previous: Device | undefined): Device {
 /** Adds a device, or replaces the one with this id. */
 async function save(id: string | undefined, body: unknown) {
   const input = readInput(body);
-  const [problem] = deviceProblems(input, id !== undefined && hosts.has(id));
+  const stored = id === undefined ? undefined : find(id);
+  const addresses = [...input.systems.map((system) => system.address), input.lanIp].filter(isHostName);
+  // The host skips the turn-on checks, but not with a save that moves its entry to another machine.
+  // Looked up before the write only when the addresses changed, so a slow name service does not
+  // hold every other save.
+  const isHost =
+    stored !== undefined &&
+    hosts.has(stored.id) &&
+    (addressesOf(stored).join() === addresses.join() || (await isThisHost(addresses)));
+  const [problem] = deviceProblems(input, isHost);
   if (problem) throw new HttpError(400, 'bad_field', `${problem.field}: ${problem.message}`);
 
   let saved = '';
@@ -243,6 +247,8 @@ async function save(id: string | undefined, body: unknown) {
     saved = device.id;
     kept = routesOf(device);
   });
+  // False for a known host means the lookup above said no: a moved entry stops being it at once.
+  if (!isHost) hosts.delete(saved);
   dropHistory(saved, kept);
   apply();
   // So that the first state after a save knows the host. A slow lookup does not hold the save.
