@@ -22,19 +22,22 @@ import { cx } from './cx.ts';
 
 const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
+/** The room left of each box where its handle hangs; for what lines up with the boxes. */
+export const sortableGutter = 'ps-7';
+
 function Row(props: { id: string; label: string; alone: boolean; children: (handle: ReactNode) => ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: props.id,
   });
-  // One box cannot be moved: it has no handle and no room for one.
-  const handle = props.alone ? null : (
+  // One box cannot be moved, but its handle stays, switched off: a second box then shifts nothing.
+  const handle = (
     <button
-      {...attributes}
-      {...listeners}
+      {...(props.alone ? {} : { ...attributes, ...listeners })}
       ref={setActivatorNodeRef}
       type="button"
+      disabled={props.alone}
       aria-label={`Reorder ${props.label}`}
-      className="absolute end-full top-1/2 me-px flex h-control w-6 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-control text-muted hover:text-ink active:cursor-grabbing max-sm:w-control"
+      className="absolute end-full top-1/2 me-px flex h-control w-6 -translate-y-1/2 touch-none items-center justify-center rounded-control text-muted enabled:cursor-grab enabled:hover:text-ink enabled:active:cursor-grabbing disabled:opacity-40 max-sm:w-control"
     >
       <DotsSixVerticalIcon aria-hidden weight="bold" className="size-4.25" />
     </button>
@@ -45,7 +48,7 @@ function Row(props: { id: string; label: string; alone: boolean; children: (hand
       // Translate only: a scale would distort boxes of different heights.
       style={{ transform: CSS.Translate.toString(transform), transition }}
       // The padding is the handle's gutter. On a phone the handle also reaches into the room left of it.
-      className={cx('min-w-0', !props.alone && 'ps-7', isDragging && 'relative z-10 *:shadow-menu')}
+      className={cx('min-w-0', sortableGutter, isDragging && 'relative z-10 *:shadow-menu')}
     >
       {props.children(handle)}
     </div>

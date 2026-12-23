@@ -33,7 +33,7 @@ import { TextAreaField, TextField } from '../../ui/Field.tsx';
 import { fieldGrid, footerButtons, FormPage, Group, type PageSection } from '../../ui/FormPage.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { SelectField } from '../../ui/Select.tsx';
-import { SortableList } from '../../ui/SortableList.tsx';
+import { SortableList, sortableGutter } from '../../ui/SortableList.tsx';
 import { StatusDot } from '../../ui/Status.tsx';
 import { useDiscard } from '../../ui/useDiscard.ts';
 import { type Power, PowerFields } from './PowerFields.tsx';
@@ -582,20 +582,23 @@ export function DevicePage({ device }: {
             >
               {system}
             </SortableList>
-            <Button
-              data-add-system
-              variant="ghost"
-              icon={<PlusIcon />}
-              className="min-h-12 w-full border-dashed border-control-border!"
-              onClick={() => {
-                const os = first.os === 'linux' ? 'windows' : 'linux';
-                setSystems([...draft.systems, blankSystem(`added-${++added.current}`, os)]);
-                // On to the new system's first field.
-                form.current!.querySelector<HTMLElement>(`[name="label ${count}"]`)?.focus();
-              }}
-            >
-              Add another system
-            </Button>
+            {/* In line with the boxes above it. */}
+            <div className={sortableGutter}>
+              <Button
+                data-add-system
+                variant="ghost"
+                icon={<PlusIcon />}
+                className="min-h-12 w-full border-dashed border-control-border!"
+                onClick={() => {
+                  const os = first.os === 'linux' ? 'windows' : 'linux';
+                  setSystems([...draft.systems, blankSystem(`added-${++added.current}`, os)]);
+                  // On to the new system's first field.
+                  form.current!.querySelector<HTMLElement>(`[name="label ${count}"]`)?.focus();
+                }}
+              >
+                Add another system
+              </Button>
+            </div>
           </div>
         </Group>
 
