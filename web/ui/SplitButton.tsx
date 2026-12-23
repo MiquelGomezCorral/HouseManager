@@ -10,7 +10,6 @@ export function SplitButton(props: {
   icon?: ReactNode;
   variant?: ButtonVariant;
   busy?: boolean;
-  disabled?: boolean;
   onClick: () => void;
   /** The accessible name of the main button, where its text does not say enough. */
   label?: string;
@@ -23,7 +22,6 @@ export function SplitButton(props: {
         variant={props.variant}
         icon={props.icon}
         busy={props.busy}
-        disabled={props.disabled}
         onClick={props.onClick}
         aria-label={props.label}
         className="min-w-0 flex-1 rounded-r-none"
@@ -32,7 +30,7 @@ export function SplitButton(props: {
       </Button>
       <MenuButton
         variant={props.variant}
-        disabled={props.disabled || props.busy}
+        disabled={props.busy}
         aria-label={props.menuLabel}
         icon={<CaretDownIcon />}
         className="w-8! rounded-l-none max-sm:after:absolute max-sm:after:-inset-x-[5px]! max-sm:after:inset-y-0"

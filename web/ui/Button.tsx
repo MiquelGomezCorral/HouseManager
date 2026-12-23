@@ -10,7 +10,6 @@ const variants = {
   ghost: 'border-transparent [--fill:transparent] text-accent',
   plain: 'border-transparent [--fill:transparent] text-muted',
   danger: 'border-transparent [--fill:var(--color-danger)] text-on-danger',
-  remove: 'border-down-text [--fill:var(--color-surface)] text-down-text',
 };
 
 export type ButtonVariant = keyof typeof variants;

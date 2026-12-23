@@ -177,8 +177,7 @@ Decided in the build plan (reviewed by two critics, then amended with the owner'
   is served as files.
 - **Port 8080, plain HTTP inside the home network and the tailnet.** Never behind
   `tailscale serve` or Funnel.
-- **Shared components are built once, in step 1,** with a page `#/kit` that shows each in
-  every state. Both tabs only assemble them, and UI checks inspect them there.
+- **Shared components are built once, in step 1.** Both tabs only assemble them.
 
 ## Rejected: what and why
 
@@ -276,7 +275,7 @@ Second round, on version 2 and the row-options page:
 ## Build order
 
 1. **Shell.** The empty app in the chosen style: top bar, tabs, themes, every shared
-   component with its `#/kit` page, the small server, the JSON files, Docker. Test: it runs in its container
+   component, the small server, the JSON files, Docker. Test: it runs in its container
    and both tabs open in light and dark at phone and desktop widths.
 2. **Devices: watch.** Add, edit and remove devices; the minute ping with retry and the
    30-minute slow mode; the 24-hour chart. Test: real devices plus one dead address,

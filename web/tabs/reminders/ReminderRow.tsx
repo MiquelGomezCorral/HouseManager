@@ -1,4 +1,4 @@
-// The one reminder row, used by the tab and shown in the kit.
+// The one reminder row of the tab.
 import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
 import type { ReminderRun } from '../../../server/reminders-types.ts';
 import { Banner } from '../../ui/Banner.tsx';

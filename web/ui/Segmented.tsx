@@ -14,13 +14,11 @@ export function Segmented<T extends string>(props: {
   options: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
-  disabled?: boolean;
   error?: string;
 }) {
   const id = useId();
   return (
     <fieldset
-      disabled={props.disabled}
       aria-describedby={props.error ? id : undefined}
       className="min-w-0"
     >

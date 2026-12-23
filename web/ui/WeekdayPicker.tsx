@@ -10,7 +10,6 @@ export function WeekdayPicker(props: {
   label: string;
   value: number[];
   onChange: (days: number[]) => void;
-  disabled?: boolean;
   error?: string;
   /** Puts a red star after the label. */
   required?: boolean;
@@ -24,7 +23,6 @@ export function WeekdayPicker(props: {
     );
   return (
     <fieldset
-      disabled={props.disabled}
       aria-describedby={props.error ? id : undefined}
       className="min-w-0"
     >

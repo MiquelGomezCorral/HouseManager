@@ -17,9 +17,7 @@ export function SelectField({
   options,
   name,
   value,
-  defaultValue,
   onValueChange,
-  disabled,
   ...trigger
 }: FieldText &
   Omit<ComponentProps<typeof Select.Trigger>, 'value' | 'defaultValue' | 'className'> & {
@@ -28,9 +26,8 @@ export function SelectField({
     options: readonly { value: string; label: string }[];
     name?: string;
     /** "" while nothing is chosen. */
-    value?: string;
-    defaultValue?: string;
-    onValueChange?: (value: string) => void;
+    value: string;
+    onValueChange: (value: string) => void;
   }) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   return (
@@ -50,10 +47,8 @@ export function SelectField({
         <Select.Root
           items={options}
           name={name}
-          disabled={disabled}
-          value={value === undefined ? undefined : value || null}
-          defaultValue={defaultValue}
-          onValueChange={(next) => next !== null && onValueChange?.(next)}
+          value={value || null}
+          onValueChange={(next) => next !== null && onValueChange(next)}
         >
           <Select.Trigger
             {...trigger}

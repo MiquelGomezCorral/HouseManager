@@ -47,20 +47,18 @@ export function Shell() {
             )}
           </div>
           <nav aria-label="Main" className="ms-auto flex min-w-0 gap-2 max-sm:shrink-0 max-sm:gap-1">
-            {tabs
-              .filter((entry) => entry.inBar)
-              .map((entry) => (
-                <a
-                  key={entry.id}
-                  href={`#/${entry.id}`}
-                  aria-current={entry === tab ? 'page' : undefined}
-                  className="inline-flex min-h-tap min-w-26 items-center justify-center rounded-control border-2 border-transparent px-4.5 font-strong text-muted not-aria-[current=page]:hover:bg-inset not-aria-[current=page]:hover:text-ink aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft aria-[current=page]:text-on-accent-soft max-sm:min-w-0 max-sm:px-2.5 forced-colors:not-aria-[current=page]:border-[Canvas]"
-                >
-                  {/* On a phone the icon alone, to leave room for the way back. */}
-                  <entry.Icon aria-hidden className="size-5 sm:hidden" />
-                  <span className="max-sm:sr-only">{entry.label}</span>
-                </a>
-              ))}
+            {tabs.map((entry) => (
+              <a
+                key={entry.id}
+                href={`#/${entry.id}`}
+                aria-current={entry === tab ? 'page' : undefined}
+                className="inline-flex min-h-tap min-w-26 items-center justify-center rounded-control border-2 border-transparent px-4.5 font-strong text-muted not-aria-[current=page]:hover:bg-inset not-aria-[current=page]:hover:text-ink aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft aria-[current=page]:text-on-accent-soft max-sm:min-w-0 max-sm:px-2.5 forced-colors:not-aria-[current=page]:border-[Canvas]"
+              >
+                {/* On a phone the icon alone, to leave room for the way back. */}
+                <entry.Icon aria-hidden className="size-5 sm:hidden" />
+                <span className="max-sm:sr-only">{entry.label}</span>
+              </a>
+            ))}
           </nav>
           <ThemeSwitch />
         </div>
