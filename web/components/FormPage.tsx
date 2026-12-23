@@ -242,7 +242,7 @@ export function Group(props: {
 }) {
   const titleId = `${props.id}-title`;
   const title = (
-    <h2 id={titleId} className="text-heading font-heavy">
+    <h2 id={titleId} className="shrink-0 text-heading font-heavy">
       {props.title}
     </h2>
   );

@@ -1,15 +1,8 @@
 @import 'tailwindcss';
 
-@font-face {
-  font-family: 'Source Sans 3';
-  src: url('../assets/fonts/source-sans-3-latin.woff2') format('woff2');
-  font-weight: 200 900;
-  font-display: block;
-}
-
 /* Sizes are the XS size of the row-options mockup, in real pixels. */
 @theme {
-  --font-sans: 'Source Sans 3', Seravek, Ubuntu, system-ui, sans-serif;
+  --font-sans: system-ui, sans-serif;
 
   --color-*: initial;
   --color-background: light-dark(#f5efe6, #191614);
@@ -63,8 +56,8 @@
   --text-hero: 1.875rem;
   --text-hero--line-height: 2.1875rem;
 
-  --font-weight-strong: 650;
-  --font-weight-heavy: 750;
+  --font-weight-strong: 600;
+  --font-weight-heavy: 700;
 
   --spacing-control: 2.125rem; /* 34px: buttons, inputs */
   --spacing-tap: 2.375rem; /* 38px: tabs, icon tile, dialog buttons */
