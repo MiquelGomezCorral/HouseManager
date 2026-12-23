@@ -40,6 +40,32 @@ npm start         # open http://localhost:8080
 
 `npm run check` runs the type check and the server tests.
 
+## Folder map
+
+- `server/`: the program that runs on the host. It answers the browser, watches and switches the
+  devices and sends the reminders; its tests sit beside the code.
+- `web/`: the interface you see in the browser.
+- `data/`: where the app keeps its files while it runs; only the example is in Git.
+- `power-scripts/`: your own scripts to turn a device on or off.
+- `scripts/`: helper scripts. `deploy.sh` copies the app to the Raspberry Pi and restarts it.
+- `docs/`: the project brief and the deploy guide.
+- `web-dist/`: the built interface, written by `npm run build`; not in Git.
+
+Inside `web/`, `main.tsx` starts the app and `App.tsx` is the frame around every tab. A **tab** is
+one of the sections in the top bar (Devices, Reminders): a folder in `web/tabs/` and one entry in
+`web/constants/tabs.ts`.
+
+- `web/components/`: the pieces every tab can use, such as buttons, dialogs, lists and the header.
+- `web/constants/`: fixed values: the list of tabs and the look of the lists.
+- `web/functions/`: code that draws nothing, such as talking to the server, the address bar and
+  shared hooks.
+- `web/styles/`: the global styles: colors, sizes and both themes.
+- `web/tabs/devices/`: the Devices tab: the list, a row, what an opened row shows and its dialogs.
+- `web/tabs/devices/page/`: the add and edit device page, one file for each group of fields.
+- `web/tabs/reminders/`: the Reminders tab.
+
+In imports, `@/` is the top folder of the repository.
+
 ## Run in Docker
 
 The image does not build the interface, so build it on this machine first:
