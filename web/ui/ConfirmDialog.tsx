@@ -7,10 +7,12 @@ export function ConfirmDialog(props: {
   title: string;
   /** The label of the confirming button, such as "Turn off". */
   verb: string;
+  /** The label of the safe button, which also takes Escape and the X. */
+  keep?: string;
   /** Before the label; the busy spinner takes its place, so the button keeps its width. */
   icon?: ReactNode;
   onConfirm: () => void;
-  /** Cancel, Escape and the X. */
+  /** The safe button, Escape and the X. */
   onClose: () => void;
   busy?: boolean;
   error?: string;
@@ -34,7 +36,7 @@ export function ConfirmDialog(props: {
             aria-describedby={textId}
             data-autofocus
           >
-            Cancel
+            {props.keep ?? 'Cancel'}
           </Button>
           <Button variant="danger" size="lg" icon={props.icon} busy={props.busy} onClick={props.onConfirm}>
             {props.verb}

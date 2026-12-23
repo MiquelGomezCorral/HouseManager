@@ -4,6 +4,7 @@ import type { NotionView } from '../../../server/reminders-types.ts';
 import { send } from '../../api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { DiscardDialog } from '../../ui/DiscardDialog.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { TextField } from '../../ui/Field.tsx';
 import { SelectField } from '../../ui/Select.tsx';
@@ -123,40 +124,42 @@ function ConnectionDialog(props: {
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (discard.asking) discard.edited();
     void change.run(props.body);
   }
   return (
-    <Dialog
-      onClose={() => {
-        if (!change.busy) discard.leave();
-      }}
-      title={props.title}
-      note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : ''}
-      footer={
-        <>
-          <Button variant="quiet" size="lg" onClick={discard.leave} disabled={change.busy}>
-            {discard.asking ? 'Discard' : 'Cancel'}
-          </Button>
-          <Button variant="primary" size="lg" type="submit" form="notion-form" busy={change.busy}>
-            {change.busy ? 'Saving…' : 'Save'}
-          </Button>
-        </>
-      }
-    >
-      <form
-        ref={change.form}
-        id="notion-form"
-        noValidate
-        onSubmit={submit}
-        onChange={changed}
+    <>
+      <Dialog
+        onClose={() => {
+          if (!change.busy) discard.leave();
+        }}
+        title={props.title}
+        note=""
+        footer={
+          <>
+            <Button variant="quiet" size="lg" onClick={discard.leave} disabled={change.busy}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="lg" type="submit" form="notion-form" busy={change.busy}>
+              {change.busy ? 'Saving…' : 'Save'}
+            </Button>
+          </>
+        }
       >
-        {props.children(change.error, changed)}
-        <p role="alert" className="sr-only">
-          {change.error}
-        </p>
-      </form>
-    </Dialog>
+        <form
+          ref={change.form}
+          id="notion-form"
+          noValidate
+          onSubmit={submit}
+          onChange={changed}
+        >
+          {props.children(change.error, changed)}
+          <p role="alert" className="sr-only">
+            {change.error}
+          </p>
+        </form>
+      </Dialog>
+      <DiscardDialog discard={discard} />
+    </>
   );
 }
 

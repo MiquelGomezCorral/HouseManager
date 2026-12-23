@@ -124,7 +124,6 @@ export function ReminderPage(props: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (discard.asking) discard.edited();
     const { name, message } = form;
     // An untouched page is not sent, so the rest saves while Notion cannot be reached.
     const page = saved && form.page === initial.page ? undefined : form.page;

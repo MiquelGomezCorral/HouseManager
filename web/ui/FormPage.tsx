@@ -5,6 +5,7 @@ import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { ListIcon } from '@phosphor-icons/react/List';
 import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react';
 import { Button } from './Button.tsx';
+import { DiscardDialog } from './DiscardDialog.tsx';
 import { cx } from './cx.ts';
 import { MenuButton } from './MenuButton.tsx';
 
@@ -73,10 +74,9 @@ export function FormPage(props: {
   title: string;
   sections: PageSection[];
   actions?: PageAction[];
-  /** The buttons of the footer, and what is said between them. */
+  /** The buttons of the footer. */
   cancel: ReactNode;
   save: ReactNode;
-  note?: string;
   error?: string;
   children: ReactNode;
 }) {
@@ -194,15 +194,9 @@ export function FormPage(props: {
       <div className="page-footer fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface shadow-menu">
         <div className="mx-auto flex max-w-page items-center justify-between gap-3 px-5 py-2.5 max-sm:px-3.5">
           {props.cancel}
-          <div className="min-w-0 text-center text-small">
-            <p role="alert" className="text-down-text">
-              {!props.note && props.error}
-            </p>
-            {/* The note answers the last press, so it takes the refusal's place. */}
-            <p role="status" className="text-muted">
-              {props.note}
-            </p>
-          </div>
+          <p role="alert" className="min-w-0 text-center text-small text-down-text">
+            {props.error}
+          </p>
           {props.save}
         </div>
       </div>
@@ -213,23 +207,25 @@ export function FormPage(props: {
 /** The footer's Cancel and Save, the same on every form page. */
 export function footerButtons(props: {
   formId: string;
-  discard: { asking: boolean; leave: () => void };
+  discard: { asking: boolean; leave: () => void; stay: () => void; drop: () => void };
   saving: boolean;
   /** Another action of the page is running. */
   busy?: boolean;
 }) {
   return {
     cancel: (
-      <Button variant="quiet" size="lg" onClick={props.discard.leave} disabled={props.saving || props.busy}>
-        {props.discard.asking ? 'Discard' : 'Cancel'}
-      </Button>
+      <>
+        <Button variant="quiet" size="lg" onClick={props.discard.leave} disabled={props.saving || props.busy}>
+          Cancel
+        </Button>
+        <DiscardDialog discard={props.discard} />
+      </>
     ),
     save: (
       <Button variant="primary" size="lg" type="submit" form={props.formId} busy={props.saving}>
         {props.saving ? 'Saving…' : 'Save'}
       </Button>
     ),
-    note: props.discard.asking ? 'Unsaved changes. Press Discard to lose them.' : undefined,
   };
 }
 

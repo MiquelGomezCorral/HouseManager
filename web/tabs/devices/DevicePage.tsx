@@ -256,7 +256,6 @@ export function DevicePage({ device }: {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
-    if (discard.asking) discard.edited();
     const input = inputOf(draft);
     const problems = deviceProblems(input, device?.isHost, scripts ?? undefined);
     if (problems.length > 0) return show(problems);
