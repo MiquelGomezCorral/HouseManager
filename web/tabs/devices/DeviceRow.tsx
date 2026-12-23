@@ -124,6 +124,7 @@ export function DeviceRow(props: {
       }
       description={describe(device, now)}
       detail={<Marks device={device} now={now} />}
+      folded={{ time: device.lastCheckAt ? duration(now - Date.parse(device.lastCheckAt)) : 'not yet' }}
       action={
         <>
           <PowerControl device={device} sending={sending} onTurnOn={turnOn} onTurnOff={props.onTurnOff} />

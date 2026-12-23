@@ -29,6 +29,19 @@ export function scheduleWords(schedule: ReminderSchedule): string {
 /** The date "YYYY-MM-DD" of a moment. */
 export const dayOf = (at: Date) => at.toLocaleDateString('en-CA', { timeZone });
 
+const clock = (at: Date) =>
+  at.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** For a folded row: the time of a moment of today, otherwise its date, such as "22 Dec". */
+export function shortWhen(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const date = dayOf(at);
+  const today = dayOf(now);
+  if (date === today) return clock(at);
+  const year = date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric';
+  return at.toLocaleDateString('en-GB', { timeZone, day: 'numeric', month: 'short', year });
+}
+
 /** "Today at 09:00", or "Thu 24 Dec at 09:00" further away. */
 export function whenWords(iso: string, now: Date): string {
   const at = new Date(iso);
@@ -50,11 +63,5 @@ export function whenWords(iso: string, now: Date): string {
               month: 'short',
               year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
             });
-  const time = at.toLocaleTimeString('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-  return `${day} at ${time}`;
+  return `${day} at ${clock(at)}`;
 }

@@ -162,6 +162,13 @@
     display: flex;
     justify-content: flex-end;
   }
+  /* What only the wide row or only the folded one shows. Their wrappers have no box of their own. */
+  .row [data-wide] {
+    display: contents;
+  }
+  .row [data-narrow] {
+    display: none;
+  }
   /* The same columns in every device row, so each starts at one x all the way down. */
   .row-device {
     /* The room of the three dots beside the power control: its square and the gap. */
@@ -219,42 +226,77 @@
       column-gap: 0.75rem;
     }
   }
+  /* A phone or a narrow window: every row is the title's line and the description's line. */
   @container (max-width: 32.25rem) {
+    /* The name shares the first line with the controls: every gap is as small as reads well. */
     .row {
-      column-gap: 0.5625rem;
-      padding-right: 0.625rem;
+      column-gap: 0.375rem;
+      row-gap: 0;
+      /* The 40 px controls of the first line leave air above the title and beside the dots. */
+      padding: 0.375rem 0.25rem 0.625rem;
     }
-    /* The name needs the room: the three dots go under the power control, after the marks. */
-    .row-device {
-      grid-template:
-        'lead mark text action action'
-        '. . detail detail more'
-        / 1.5rem auto minmax(0, 1fr) calc(7rem - var(--spacing-tap) - 0.5625rem) var(--spacing-tap);
+    .row [data-wide] {
+      display: none;
     }
-    .row-device [data-part='action'] {
+    .row [data-narrow] {
       display: contents;
     }
-    .row-device [data-part='action'] > * {
-      grid-area: action;
-      width: 100%;
+    /* The title and the description are placed by the row, so the second reaches under the controls. */
+    .row [data-part='text'] {
+      display: contents;
     }
-    .row-device [data-part='action'] > [data-part='more'] {
-      grid-area: more;
-      width: auto;
+    .row [data-part='title'] {
+      grid-area: title;
+      column-gap: 0.25rem;
     }
+    .row [data-part='description'] {
+      grid-area: description;
+      min-width: 0;
+      padding-right: 0.375rem;
+    }
+    .row-device {
+      grid-template:
+        'lead mark title action'
+        'lead mark description description'
+        / 1.25rem auto minmax(0, 1fr) auto;
+    }
+    /* The split control's arrow reaches 4 px past its edge to be 40 px wide to the finger. */
+    .row-device [data-part='action'] {
+      gap: 0.25rem;
+    }
+    /* The icon's dot says up or down, and the opened row lists the connections. */
     .row-device [data-part='detail'] {
-      grid-template-columns: 5rem 3.25rem minmax(0, 1fr);
-      column-gap: 0.5rem;
+      @apply sr-only;
     }
     .row-reminder {
       grid-template:
-        'lead text text'
-        '. detail action'
+        'lead title action'
+        'lead description description'
         / 2.5rem minmax(0, 1fr) auto;
-      /* Keeps "Manage" clear of the page link's 40 px touch area. */
-      @media (pointer: coarse), (width < 37.5rem) {
-        row-gap: 0.875rem;
-      }
+      padding-left: 0.875rem;
+      column-gap: 0.5625rem;
+    }
+    /* A notice's button reaches a little above it, where the page link's touch area now is. */
+    .row-reminder + * {
+      margin-top: 0.375rem;
+    }
+    /* The mark beside the title says it, time included. */
+    .row-reminder [data-part='detail'] {
+      display: none;
+    }
+  }
+}
+
+/* In the utilities layer, to win over the padding and width classes of the parts. */
+@layer utilities {
+  @container (max-width: 32.25rem) {
+    /* The words of a power control get less air, so the name gets more. */
+    .row-device [data-part='action'] button:not([role='menuitem']) {
+      padding-inline: 0.5rem;
+    }
+    /* A short page name still has a 40 px wide touch area. */
+    .row-reminder [data-part='description'] a {
+      min-width: 2.5rem;
     }
   }
 }

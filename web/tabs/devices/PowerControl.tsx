@@ -30,7 +30,7 @@ export function PowerControl(props: {
             : 'This device has no turn-on and no turn-off method.'
         }
       >
-        <EyeIcon aria-hidden />
+        <EyeIcon aria-hidden className="@max-[32.25rem]:hidden" />
         Watch only
       </Tooltip>
     );

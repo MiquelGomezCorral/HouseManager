@@ -16,7 +16,7 @@ import { PageTitle } from '@/web/components/PageTitle.tsx';
 import { ForgetDialog, KeyCard, KeyDialog, PersonDialog } from './NotionConnection.tsx';
 import { ReminderPage } from './ReminderPage.tsx';
 import { opensPage, ReminderRow, resultOf, type RowNotice } from './ReminderRow.tsx';
-import { scheduleWords, whenWords } from './words.ts';
+import { scheduleWords, shortWhen, whenWords } from './words.ts';
 
 /** The list, or the page at #/reminders/new or #/reminders/<id>. */
 export function RemindersTab({ state, unreachable, path }: TabProps) {
@@ -224,7 +224,9 @@ function Reminders({ state }: { state: AppState }) {
                   saving={change?.value !== undefined && change.savedAt === undefined}
                   onToggle={(value) => void toggle(reminder, value)}
                   status={resultOf(reminder.last)}
+                  willRetry={reminder.willRetry}
                   when={reminder.last ? whenWords(reminder.last.at, now) : undefined}
+                  shortWhen={reminder.last ? shortWhen(reminder.last.at, now) : undefined}
                   notice={
                     unsaved
                       ? { text: `Not saved. ${unsaved}` }

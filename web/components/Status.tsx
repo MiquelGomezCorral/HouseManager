@@ -15,6 +15,8 @@ const marks = {
   // A bar for "not sent yet", a triangle for "may have been sent".
   unsent: 'scale-y-40 rounded-[1px] bg-muted',
   unknown: 'bg-warn-mark [clip-path:polygon(50%_0,100%_100%,0_100%)]',
+  // Two upright bars: a reminder that is switched off.
+  paused: 'bg-[linear-gradient(90deg,var(--color-muted)_35%,transparent_35%_65%,var(--color-muted)_65%)]',
 };
 
 export type Status = keyof typeof marks;

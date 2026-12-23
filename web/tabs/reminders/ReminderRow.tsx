@@ -1,5 +1,6 @@
 // The one reminder row of the tab.
 import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
+import { PencilSimpleIcon } from '@phosphor-icons/react/PencilSimple';
 import type { ReminderRun } from '@/server/reminders-types.ts';
 import { Banner } from '@/web/components/Banner.tsx';
 import { Button } from '@/web/components/Button.tsx';
@@ -7,6 +8,7 @@ import { cx } from '@/web/functions/cx.ts';
 import { ListRow } from '@/web/components/List.tsx';
 import { StatusDot } from '@/web/components/Status.tsx';
 import { Switch } from '@/web/components/Switch.tsx';
+import { Tooltip } from '@/web/components/Tooltip.tsx';
 
 export const RESULTS = {
   sent: { word: 'Sent', color: undefined },
@@ -52,13 +54,29 @@ export function ReminderRow(props: {
   /** The switch is being saved. */
   saving?: boolean;
   status: Result;
+  /** The last send never reached Notion, and it will be tried again. */
+  willRetry: boolean;
   /** Missing while nothing was ever sent. */
   when?: string;
+  /** The same moment, for a folded row. */
+  shortWhen?: string;
   /** A warning that belongs to this row, shown under it. */
   notice?: RowNotice;
   /** The address of the reminder's page. */
   manageHref: string;
 }) {
+  // The folded row has one mark for what matters most now, and all of it in words.
+  const state = !props.enabled ? 'paused' : props.willRetry ? 'checking' : props.status;
+  const words = [
+    !props.enabled && 'Paused',
+    state === 'checking' && 'Will try again',
+    RESULTS[props.status].word,
+    props.when,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const manage = `Manage ${props.name}`;
+
   return (
     <ListRow
       lead={
@@ -96,10 +114,25 @@ export function ReminderRow(props: {
           {props.when && <p className="text-meta text-muted">{props.when}</p>}
         </div>
       }
+      folded={{
+        mark: (
+          <Tooltip mark label={words} text={words}>
+            <StatusDot status={state} small />
+          </Tooltip>
+        ),
+        time: props.shortWhen,
+      }}
       action={
-        <Button aria-label={`Manage ${props.name}`} href={props.manageHref}>
-          Manage
-        </Button>
+        <>
+          <span data-wide>
+            <Button aria-label={manage} href={props.manageHref}>
+              Manage
+            </Button>
+          </span>
+          <span data-narrow>
+            <Button aria-label={manage} title="Manage" icon={<PencilSimpleIcon />} href={props.manageHref} />
+          </span>
+        </>
       }
     >
       {props.notice && (

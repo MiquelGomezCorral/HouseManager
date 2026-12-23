@@ -24,7 +24,7 @@ export function ListSkeleton({ label }: { label: string }) {
         <div
           key={row}
           aria-hidden
-          className="grid min-h-row animate-pulse content-center gap-2 border-border px-3.5 not-last:border-b max-sm:min-h-24.5"
+          className="grid min-h-row animate-pulse content-center gap-2 border-border px-3.5 not-last:border-b max-sm:min-h-18.5"
         >
           <span className="h-3 w-40 max-w-1/2 rounded-chip bg-soft" />
           <span className="h-2.5 w-64 max-w-3/4 rounded-chip bg-soft" />
@@ -42,8 +42,11 @@ export function ListRow(props: {
   title: string;
   chip?: ReactNode;
   description: ReactNode;
+  /** The wide row's middle columns. A folded row only says them to screen readers, if at all. */
   detail: ReactNode;
   action: ReactNode;
+  /** What the folded row shows on the title's line instead: a mark before it, a short time after it. */
+  folded: { mark?: ReactNode; time?: string };
   /** Full-width content under the row, such as a warning or the opened panel. */
   children?: ReactNode;
 }) {
@@ -53,15 +56,27 @@ export function ListRow(props: {
         <div className="[grid-area:lead]">{props.lead}</div>
         {/* The tile is drawn over the expander's hit area, so it lets the click through. */}
         {props.mark && <div className="pointer-events-none [grid-area:mark]">{props.mark}</div>}
-        <div className="min-w-0 [grid-area:text]">
-          <div className="flex min-w-0 items-center gap-1.75">
+        <div data-part="text" className="min-w-0 [grid-area:text]">
+          <div data-part="title" className="flex min-w-0 items-center gap-1.75">
+            {props.folded.mark && <span data-narrow>{props.folded.mark}</span>}
             <h2 className="truncate text-title font-bold" title={props.title}>
               {props.title}
             </h2>
             {props.chip}
+            {/* Seen only: a screen reader has it from the detail or from the mark. */}
+            {props.folded.time && (
+              <span data-narrow>
+                <span aria-hidden className="mt-0.5 block text-meta whitespace-nowrap text-muted tabular-nums">
+                  {props.folded.time}
+                </span>
+              </span>
+            )}
           </div>
           {/* Clips sideways only, so a link here can have a taller touch area. */}
-          <div className="overflow-x-clip text-ellipsis whitespace-nowrap text-small text-muted">
+          <div
+            data-part="description"
+            className="overflow-x-clip text-ellipsis whitespace-nowrap text-small text-muted"
+          >
             {props.description}
           </div>
         </div>

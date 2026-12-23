@@ -5,16 +5,19 @@ import { cx } from '@/web/functions/cx.ts';
 /**
  * Plain text that explains itself on hover, on focus and on a tap. Escape hides it.
  * With disabledButton it looks like a button that cannot be used, and the text says why.
+ * With mark it is a small state mark in a line of text: 9 px wide, with a 40 px touch area.
  */
 export function Tooltip({
   text,
   label,
   disabledButton = false,
+  mark = false,
   children,
 }: {
   text: string;
   label?: string;
   disabledButton?: boolean;
+  mark?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -63,7 +66,8 @@ export function Tooltip({
       <button
         type="button"
         aria-label={label}
-        aria-describedby={id}
+        // A screen reader would say a text that is also the name twice.
+        aria-describedby={label === text ? undefined : id}
         // aria-disabled, not disabled: it must still take the pointer and the focus.
         aria-disabled={disabledButton || undefined}
         onClick={() => {
@@ -71,10 +75,16 @@ export function Tooltip({
           setDismissed(pinned);
         }}
         className={cx(
-          'min-h-control w-full cursor-help! px-3 [&>svg]:size-4.25',
-          disabledButton
-            ? cx(buttonShape, offLook)
-            : 'inline-flex items-center justify-center gap-1.75 rounded-control text-small whitespace-nowrap text-muted',
+          'cursor-help!',
+          mark
+            ? // The touch area stops short of what is left of the mark and runs over the text after it.
+              'relative flex h-5 w-2.25 items-center rounded-chip after:absolute after:-inset-y-2.5 after:-right-5.5 after:-left-2.25'
+            : cx(
+                'min-h-control w-full px-3 [&>svg]:size-4.25',
+                disabledButton
+                  ? cx(buttonShape, offLook)
+                  : 'inline-flex items-center justify-center gap-1.75 rounded-control text-small whitespace-nowrap text-muted',
+              ),
         )}
       >
         {children}
@@ -84,7 +94,9 @@ export function Tooltip({
         role="tooltip"
         id={id}
         className={cx(
-          'absolute right-0 bottom-full z-20 w-max max-w-52 pb-1.5',
+          'absolute bottom-full z-20 w-max max-w-52 pb-1.5',
+          // A mark sits near the left edge, so its text opens to the right.
+          mark ? 'left-0' : 'right-0',
           pinned ? 'visible' : 'invisible',
           // Focus from the keyboard only: a click leaves the focus, and its second click closes.
           !dismissed && cx('group-hover:visible', tabbed && 'group-has-focus-visible:visible'),
