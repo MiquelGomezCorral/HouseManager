@@ -1,6 +1,7 @@
 import { BellIcon } from '@phosphor-icons/react/Bell';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/MagnifyingGlass';
 import { PlusIcon } from '@phosphor-icons/react/Plus';
+import { QuestionIcon } from '@phosphor-icons/react/Question';
 import { useEffect, useRef, useState } from 'react';
 import type { ReminderView } from '@/server/reminders-types.ts';
 import type { AppState } from '@/server/routes.ts';
@@ -14,6 +15,7 @@ import { InfoLine } from '@/web/components/InfoLine.tsx';
 import { List, ListSkeleton } from '@/web/components/List.tsx';
 import { PageTitle } from '@/web/components/PageTitle.tsx';
 import { ForgetDialog, KeyCard, KeyDialog, PersonDialog } from './NotionConnection.tsx';
+import { HelpDialog } from './NotionSteps.tsx';
 import { ReminderPage } from './ReminderPage.tsx';
 import { opensPage, ReminderRow, type RowNotice } from './ReminderRow.tsx';
 
@@ -116,7 +118,7 @@ function Reminders({ state }: { state: AppState }) {
   const { reminders, notion } = state;
   const now = new Date(state.now);
   useReturnFocus();
-  const [asking, setAsking] = useState<'key' | 'person' | 'forget'>();
+  const [asking, setAsking] = useState<'key' | 'person' | 'forget' | 'help'>();
   const [toggles, setToggles] = useState<Record<string, Toggle>>({});
 
   const closeAsking = () => setAsking(undefined);
@@ -156,7 +158,22 @@ function Reminders({ state }: { state: AppState }) {
         used.current = true;
       }}
     >
-      <PageTitle action={notion.connected && reminders.length > 0 ? newButton : undefined}>Reminders</PageTitle>
+      <PageTitle
+        action={notion.connected && reminders.length > 0 ? newButton : undefined}
+        // The first screen shows the steps itself.
+        aside={
+          (notion.connected || reminders.length > 0) && (
+            <Button
+              variant="plain"
+              icon={<QuestionIcon />}
+              aria-label="How to set up Notion"
+              onClick={() => setAsking('help')}
+            />
+          )
+        }
+      >
+        Reminders
+      </PageTitle>
       <div className="grid gap-3">
         {notion.connected && (
           <InfoLine
@@ -236,6 +253,7 @@ function Reminders({ state }: { state: AppState }) {
       {asking === 'key' && <KeyDialog onClose={closeAsking} />}
       {asking === 'person' && <PersonDialog notion={notion} onClose={closeAsking} />}
       {asking === 'forget' && <ForgetDialog onClose={closeAsking} />}
+      {asking === 'help' && <HelpDialog onClose={closeAsking} />}
     </div>
   );
 }

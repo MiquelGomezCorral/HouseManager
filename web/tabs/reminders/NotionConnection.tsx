@@ -9,6 +9,7 @@ import { Dialog } from '@/web/components/Dialog.tsx';
 import { TextField } from '@/web/components/Field.tsx';
 import { SelectField } from '@/web/components/Select.tsx';
 import { useDiscard } from '@/web/functions/useDiscard.ts';
+import { NotionSteps } from './NotionSteps.tsx';
 
 /** One change of the connection: busy, its refusal, and what to do when it worked. */
 function useChange(method: 'PUT' | 'DELETE', done?: () => void) {
@@ -52,7 +53,7 @@ function KeyField(props: {
       autoCorrect="off"
       spellCheck={false}
       placeholder="Paste the integration key…"
-      hint="From the settings of your Notion integration."
+      hint="The API token of your Notion connection."
       error={props.error}
       value={props.value}
       onChange={(event) => props.onChange(event.target.value)}
@@ -76,28 +77,34 @@ export function KeyCard() {
         event.preventDefault();
         void change.run({ key });
       }}
-      className="max-w-130 rounded-card border border-border bg-surface p-4.25 shadow-card"
+      // The key on one side, how to get it on the other; one under the other when narrow.
+      className="grid gap-x-8 gap-y-5 rounded-card border border-border bg-surface p-4.25 shadow-card md:grid-cols-2"
     >
-      <h2 id="notion-connect" className="text-title font-bold">
-        Connect to Notion
-      </h2>
-      <p className="mt-1 mb-3 text-small text-muted">
-        Each reminder is a line this app adds to a Notion page, which notifies you.
-      </p>
-      <div className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
-        <KeyField
-          value={key}
-          error={change.error}
-          onChange={(value) => {
-            setKey(value);
-            change.clearError();
-          }}
-        />
-        {/* Level with the input, under the field's label. */}
-        {/* Wide enough for the busy label, so the field beside it keeps its width. */}
-        <Button variant="primary" type="submit" busy={change.busy} className="min-w-33 sm:mt-5.5">
-          {change.busy ? 'Connecting…' : 'Connect'}
-        </Button>
+      <div>
+        <h2 id="notion-connect" className="text-title font-bold">
+          Connect to Notion
+        </h2>
+        <p className="mt-1 mb-3 text-small text-muted">
+          Each reminder is a line this app adds to a Notion page, which notifies you.
+        </p>
+        <div className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
+          <KeyField
+            value={key}
+            error={change.error}
+            onChange={(value) => {
+              setKey(value);
+              change.clearError();
+            }}
+          />
+          {/* Level with the input, under the field's label. */}
+          {/* Wide enough for the busy label, so the field beside it keeps its width. */}
+          <Button variant="primary" type="submit" busy={change.busy} className="min-w-33 sm:mt-5.5">
+            {change.busy ? 'Connecting…' : 'Connect'}
+          </Button>
+        </div>
+      </div>
+      <div className="border-border max-md:border-t max-md:pt-4 md:border-s md:ps-8">
+        <NotionSteps />
       </div>
       {/* The focus may be on the field already, and then moving it says nothing. */}
       <p role="alert" className="sr-only">

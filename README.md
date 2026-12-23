@@ -133,12 +133,19 @@ The three `HM_WATCH_` values and `HM_START_WINDOW_S` are there to speed up tests
 A reminder is a line the app adds to a Notion page. The line mentions one person, so Notion
 notifies them.
 
-1. In Notion's integration settings, create an internal integration. Allow it to read,
-   insert and update content, and to read user information.
-2. Copy its secret and paste it on the Reminders tab. The app keeps it in `secrets.json` in
-   the data folder and never shows it again.
-3. Share every page you want reminders on: open the page, click `•••` at the top right,
-   choose **Connections** and add the integration.
+1. Open Notion's [developer portal](https://app.notion.com/developers/connections) and press
+   **New connection**. You must be an owner of the workspace.
+2. Name it, choose **API token** as the authentication method and create it.
+3. On its **Configuration** tab, allow it to read, update and insert content, and to read
+   user information.
+4. Copy the **API token** from that tab and paste it on the Reminders tab. The app keeps it
+   in `secrets.json` in the data folder and never shows it again.
+5. Share every page you want reminders on: open the page, click `•••` at the top right,
+   choose **Connections** (it may be under **More**), then **Add connection**, and pick yours.
+   Pages inside a shared page are shared too.
+
+The Reminders tab shows these steps too: on the first screen, and later behind the `?` next
+to its title.
 
 If the workspace has several people, the tab asks who to notify.
 
