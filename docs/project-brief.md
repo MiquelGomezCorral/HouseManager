@@ -13,9 +13,9 @@ repository: it is public. Real values live in git-ignored local files.
   Reminders tabs are being built side by side; see "Build order". Finished steps are
   committed on `main`.
 - Done before it: questions to the owner, an inventory of the Raspberry Pi, container
-  probes on the Pi (`probes/pi-container/`), research on Notion notifications and on power
-  control, an independent design proposal, three style mockups, a second version of the
-  chosen one and a page of row options (`mockups/`).
+  probes on the Pi, research on Notion notifications and on power control, an independent
+  design proposal, three style mockups, a second version of the chosen one and a page of
+  row options.
 - The owner picked the Soft style, then by letter on the row-options page: size XS,
   device rows A, reminder rows A without the opening panel, form 2 (see "Look and feel").
 - The Notion notification test is done (see D3).
@@ -212,7 +212,7 @@ Decided in the build plan (reviewed by two critics, then amended with the owner'
 - **The probe passed** on the Pi inside a `node:24-bookworm-slim` container with host
   networking: ping works without extra privileges for a Tailscale IP, a LAN IP and a
   Tailscale name; a dead address reports a clean failure; the SSH port can be checked;
-  a UDP broadcast socket opens. See `probes/pi-container/`.
+  a UDP broadcast socket opens.
 - **Power:** Wake-on-LAN can be sent from Node itself (`dgram`), no extra tool. Windows
   "Fast Startup" can block Wake-on-LAN after a full shutdown.
 - **Notion, from documentation only, not yet tried live:** no document proves that a
@@ -256,7 +256,7 @@ Decided in the build plan (reviewed by two critics, then amended with the owner'
   theme's green must read as green. The rest of the palette stays.
 - **Reminders tab:** same structure, one shared schedule selector, tidier layout and buttons.
 
-Second round, on version 2 and the row-options page (`mockups/row-options/`):
+Second round, on version 2 and the row-options page:
 
 - **Size XS:** about 14% smaller than version 2.
 - **Device row (option A):** a chevron at the far left opens the whole row; icon tile with
@@ -307,6 +307,6 @@ arrived, and press the real power buttons.
 
 ## What is not in this repository
 
-Private working notes, the full independent proposal, the mockup brief and the
-screenshots stay on the build machine in the repository's private agent-memory folder,
-because they hold real names and addresses.
+Private working notes, the full independent proposal, the mockups, the Pi probes and the
+screenshots stay on the build machine in the repository's private agent-memory folder:
+they are working material, and some hold real names and addresses.
