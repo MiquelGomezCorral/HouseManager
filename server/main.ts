@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { env } from './env.ts';
 import { createApp } from './http.ts';
 import { jobs } from './jobs.ts';
-import { sendsDone } from './reminders-send.ts';
+import { sendsDone, stopSends } from './reminders-send.ts';
 import { routes } from './routes.ts';
 import { startScheduler } from './scheduler.ts';
 import { data, openData } from './store.ts';
@@ -46,6 +46,7 @@ async function stop(signal: NodeJS.Signals) {
   // Docker kills after 10 s.
   setTimeout(() => process.exit(1), 8000).unref();
   stopScheduler();
+  stopSends();
   const closed = new Promise((resolve) => server.close(resolve));
   // Idle keep-alive connections close at once; one in mid-request gets 2 s.
   setTimeout(() => server.closeAllConnections(), 2000).unref();

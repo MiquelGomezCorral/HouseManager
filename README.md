@@ -73,6 +73,7 @@ If the workspace has several people, the tab asks who to notify.
 
 A scheduled reminder that certainly did not reach Notion (no connection, or too many requests) is
 tried again every 5 minutes, for up to 24 hours. One that may have arrived is never sent again.
+Pressing Send now ends these retries, also when it fails.
 
 ## Component page
 

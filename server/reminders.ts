@@ -9,6 +9,7 @@ import {
   cleanupJob,
   dueJob,
   findReminder,
+  isDone,
   isSending,
   latestKey,
   pending,
@@ -30,8 +31,9 @@ function view(reminder: Reminder, now: Date): ReminderView {
   const latest = latestKey(reminderRuns, reminder.id);
   const runs = [latest ? reminderRuns[latest] : undefined, manualRuns[reminder.id]];
   const last = runs.filter((run) => run !== undefined).sort((a, b) => a.at.localeCompare(b.at)).at(-1);
-  // The date of a scheduled run is not sent a second time.
-  const ranOn = latest?.slice(reminder.id.length + 1);
+  // A date that is done is not sent a second time.
+  const date = latest?.slice(reminder.id.length + 1);
+  const ranOn = date && isDone(reminder.id, date) ? date : undefined;
   const next = reminder.enabled ? nextDue(reminder.schedule, now, ranOn) : null;
   // Only while something can send it.
   const willRetry =
@@ -127,7 +129,7 @@ async function sendNow(id: string) {
   if (isSending(id)) throw new HttpError(409, 'sending', 'This reminder is being sent already.');
   const run = await send(id, null);
   if (!run) {
-    throw new HttpError(409, 'not_sent', 'Not sent: the reminder or the connection changed meanwhile.');
+    throw new HttpError(409, 'not_sent', 'Not sent. Try again in a moment.');
   }
   if (run.status !== 'sent') throw new HttpError(502, run.code ?? 'not_sent', run.error ?? 'Not sent.');
   return run;

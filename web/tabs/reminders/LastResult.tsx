@@ -3,7 +3,7 @@ import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
 import { PaperPlaneTiltIcon } from '@phosphor-icons/react/PaperPlaneTilt';
 import { useId, useState } from 'react';
 import type { ReminderView } from '../../../server/reminders-types.ts';
-import { send } from '../../api.ts';
+import { type RequestError, send, useBackOnline } from '../../api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { cx } from '../../ui/cx.ts';
 import { opensPage, ResultMark, RESULTS, resultOf } from './ReminderRow.tsx';
@@ -12,15 +12,22 @@ import { whenWords } from './words.ts';
 export function LastResult(props: {
   reminder: ReminderView;
   now: Date;
+  unreachable: boolean;
   /** Why "Send now" cannot be used now. */
   blocked?: string;
 }) {
   const reasonId = useId();
   const [sending, setSending] = useState(false);
-  const [refusal, setRefusal] = useState<string>();
-  const { last, pageUrl, id, willRetry } = props.reminder;
-  // What the last send left stays in its place, unseen, while the next one runs.
-  const old = sending && 'invisible';
+  const [refusal, setRefusal] = useState<RequestError>();
+  useBackOnline(props.unreachable, setRefusal);
+  const { pageUrl, id } = props.reminder;
+  // A run under way has no words yet: the last finished one keeps its place, unseen.
+  const [done, setDone] = useState(props.reminder);
+  const attempting = props.reminder.last?.status === 'attempting';
+  if (!attempting && done !== props.reminder) setDone(props.reminder);
+  const running = sending || attempting;
+  const { last, willRetry } = running ? done : props.reminder;
+  const old = running && 'invisible';
 
   async function sendNow() {
     setSending(true);
@@ -28,13 +35,18 @@ export function LastResult(props: {
       await send('POST', `/api/reminders/${id}/send`);
       setRefusal(undefined);
     } catch (error) {
-      setRefusal((error as Error).message);
+      const failure = error as RequestError;
+      // Sent by the timer at this moment: the mark says so.
+      setRefusal(failure.code === 'sending' ? undefined : failure);
     }
     setSending(false);
   }
 
   let error = last?.error;
-  if (willRetry) error = 'It did not reach Notion. It will be tried again.';
+  if (willRetry) {
+    const why = last?.code === 'busy' ? 'Notion is limiting requests.' : last?.error;
+    error = `${why} It will be tried again.`;
+  }
   // The page field above already says how to share the page.
   else if (last?.code === 'not_shared') error = 'Notion could not open the page.';
 
@@ -42,7 +54,7 @@ export function LastResult(props: {
     <section aria-label="Last result" className="mt-3 rounded-control border border-border bg-inset p-2.5">
       <div className="flex items-center justify-between gap-3">
         <div role="status" className="min-w-0 tabular-nums">
-          <ResultMark status={sending ? 'sending' : resultOf(last)} />
+          <ResultMark status={running ? 'sending' : resultOf(last)} />
           <p className={cx('min-h-[1lh] text-meta text-muted', old)}>
             {last && whenWords(last.at, props.now)}
           </p>
@@ -50,7 +62,7 @@ export function LastResult(props: {
         <Button
           variant="quiet"
           icon={<PaperPlaneTiltIcon />}
-          busy={sending}
+          busy={running}
           disabled={Boolean(props.blocked)}
           aria-describedby={props.blocked ? reasonId : undefined}
           onClick={sendNow}
@@ -69,13 +81,12 @@ export function LastResult(props: {
           )}
         </p>
       )}
-      {refusal && refusal !== last?.error && (
+      {refusal && refusal.message !== last?.error && (
         <p role="alert" className={cx('mt-1.5 text-meta text-down-text', old)}>
-          {refusal}
+          {refusal.message}
         </p>
       )}
-      {/* Its line is there from the start, so the reason moves nothing when it comes. */}
-      <p id={reasonId} className="mt-1.5 min-h-[1lh] text-meta text-muted">
+      <p id={reasonId} className="text-meta text-muted not-empty:mt-1.5">
         {props.blocked}
       </p>
     </section>

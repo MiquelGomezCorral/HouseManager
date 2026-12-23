@@ -24,7 +24,7 @@ export function ListSkeleton({ label }: { label: string }) {
         <div
           key={row}
           aria-hidden
-          className="grid min-h-row animate-pulse content-center gap-2 border-border px-3.5 not-last:border-b"
+          className="grid min-h-row animate-pulse content-center gap-2 border-border px-3.5 not-last:border-b max-sm:min-h-24.5"
         >
           <span className="h-3 w-40 max-w-1/2 rounded-chip bg-soft" />
           <span className="h-2.5 w-64 max-w-3/4 rounded-chip bg-soft" />

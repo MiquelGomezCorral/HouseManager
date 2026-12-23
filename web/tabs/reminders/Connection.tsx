@@ -37,6 +37,7 @@ function KeyField(props: {
   onChange: (value: string) => void;
   error?: string;
   autoFocus?: boolean;
+  noteClassName?: string;
 }) {
   return (
     <TextField
@@ -55,6 +56,7 @@ function KeyField(props: {
       onChange={(event) => props.onChange(event.target.value)}
       data-autofocus={props.autoFocus || undefined}
       className="min-w-0 flex-1"
+      noteClassName={props.noteClassName}
     />
   );
 }
@@ -124,7 +126,7 @@ function ConnectionDialog(props: {
         if (!change.busy) discard.leave();
       }}
       title={props.title}
-      note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : undefined}
+      note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : ''}
       footer={
         <>
           <Button variant="quiet" size="lg" onClick={discard.leave} disabled={change.busy}>
@@ -159,7 +161,10 @@ export function KeyDialog({ onClose }: { onClose: () => void }) {
   const [key, setKey] = useState('');
   return (
     <ConnectionDialog title="Notion key" onClose={onClose} body={{ key }}>
-      {(error) => <KeyField value={key} onChange={setKey} error={error} autoFocus />}
+      {/* Two lines: the hint takes one, a refused key two. */}
+      {(error) => (
+        <KeyField value={key} onChange={setKey} error={error} autoFocus noteClassName="min-h-[2lh]" />
+      )}
     </ConnectionDialog>
   );
 }

@@ -1,3 +1,4 @@
+import { WarningIcon } from '@phosphor-icons/react/Warning';
 import { XIcon } from '@phosphor-icons/react/X';
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Banner } from './Banner.tsx';
@@ -5,9 +6,9 @@ import { Button } from './Button.tsx';
 import { cx } from './cx.ts';
 
 /**
- * A modal on the native dialog, open for as long as it is mounted. It opens centred and then
- * keeps its top edge, so content that grows or shrinks moves nothing above it. The element with
- * data-autofocus gets the focus: the first field, or the safe choice of a confirmation.
+ * A centred modal on the native dialog, open for as long as it is mounted. The title and the
+ * buttons stay in place; only the part between them scrolls. The element with data-autofocus
+ * gets the focus, the first field or the safe choice of a confirmation; else the X does.
  * Escape, the back gesture and the X only ask through onClose(), so a form can ask before it
  * drops what was typed.
  */
@@ -18,33 +19,29 @@ export function Dialog(props: {
   wide?: boolean;
   /** Why the server refused the last action, shown above the buttons. */
   error?: string;
-  /** A line above the buttons, such as the question before typed input is dropped. */
+  /**
+   * A line above the buttons, such as the question before typed input is dropped. A form that
+   * passes it, empty or not, keeps one line there for it and for the refusal, so neither moves
+   * a button: write both to fit that line. Without it a refusal may take more lines.
+   */
   note?: string;
+  /** Such as a fixed height, for a form that must not change it. Never higher than the window. */
+  className?: string;
   footer: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const oneLine = props.note !== undefined;
 
   // A layout effect, so a dialog that is unmounted closes while still on the page and the
   // browser can give the focus back.
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    // Fixes the top edge where centring put it; below it the dialog grows, then scrolls.
-    const place = () => {
-      dialog.style.marginTop = dialog.style.maxHeight = '';
-      const top = dialog.offsetTop;
-      dialog.style.marginTop = `${top}px`;
-      dialog.style.maxHeight = `calc(100dvh - ${top}px - 1rem)`;
-    };
-    place();
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('resize', place);
-      dialog.close();
-    };
+    // The X comes before the part that scrolls, which a browser could else focus.
+    (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector('button'))?.focus();
+    return () => dialog.close();
   }, []);
 
   return (
@@ -76,13 +73,15 @@ export function Dialog(props: {
         props.onClose();
       }}
       className={cx(
-        'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] scroll-pt-2 scroll-pb-32 overflow-y-auto rounded-card border border-border bg-raised p-5 text-ink shadow-dialog max-sm:p-4',
+        // A container, so the part that scrolls can measure its scrollbar.
+        '@container m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-border bg-raised text-ink shadow-dialog open:flex',
         // The page behind must not scroll.
         'overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim',
         props.wide ? 'max-w-[34.375rem]' : 'max-w-[27.9375rem]',
+        props.className,
       )}
     >
-      <div className="mb-3 flex items-start justify-between gap-3">
+      <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-3 max-sm:px-4 max-sm:pt-4">
         <h2 id={titleId} className="min-w-0 pt-1.25 text-heading font-bold wrap-break-word">
           {props.title}
         </h2>
@@ -93,20 +92,35 @@ export function Dialog(props: {
           onClick={props.onClose}
         />
       </div>
-      {props.children}
-      {/* Stays in view while a long form scrolls under it. The line is for forms only. */}
-      <div className="sticky -bottom-5 -mx-5 -mb-5 mt-3 border-border bg-raised px-5 pt-3.5 pb-5 in-[dialog:has(form)]:border-t max-sm:-bottom-4 max-sm:-mx-4 max-sm:-mb-4 max-sm:px-4 max-sm:pb-4">
-        <div role="alert">
-          {props.error && (
-            <Banner role="none" className="mb-2.5">
-              {props.error}
-            </Banner>
-          )}
+      <div className="min-h-0 grow scroll-py-2 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]">
+        {/* The scrollbar's room comes out of the right padding, so both edges stay in line. */}
+        <div className="ps-5 pe-[max(0px,1.25rem-(100cqw-100%))] pb-3 max-sm:ps-4 max-sm:pe-[max(0px,1rem-(100cqw-100%))]">
+          {props.children}
         </div>
-        {/* Always there, so a screen reader announces the text when it comes. */}
-        <p role="status" className="text-small text-muted not-empty:mb-2.5">
-          {props.note}
-        </p>
+      </div>
+      {/* The line above the buttons is for forms only. */}
+      <div className="shrink-0 border-border px-5 pt-3.5 pb-5 in-[dialog:has(form)]:border-t max-sm:px-4 max-sm:pb-4">
+        <div className={cx(oneLine && 'mb-2.5 min-h-[1lh] text-small')}>
+          <div role="alert">
+            {/* The note answers the last press, so it takes the refusal's place. */}
+            {props.error &&
+              !props.note &&
+              (oneLine ? (
+                <p className="flex items-center gap-1.75 text-down-text">
+                  <WarningIcon aria-hidden className="size-3.25 shrink-0" />
+                  {props.error}
+                </p>
+              ) : (
+                <Banner role="none" className="mb-2.5">
+                  {props.error}
+                </Banner>
+              ))}
+          </div>
+          {/* Always there, so a screen reader announces the text when it comes. */}
+          <p role="status" className="text-small text-muted">
+            {props.note}
+          </p>
+        </div>
         <div className="flex justify-end gap-2 max-sm:*:flex-1">{props.footer}</div>
       </div>
     </dialog>

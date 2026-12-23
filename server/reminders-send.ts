@@ -25,6 +25,11 @@ const inFlight = new Map<string, Promise<unknown>>();
 export const isSending = (id: string): boolean => inFlight.has(id);
 /** For shutdown: a send cut off would lose the id its line is removed by. */
 export const sendsDone = () => Promise.allSettled(inFlight.values());
+let stopping = false;
+/** For shutdown, first thing: a line not yet being written is left for the next start. */
+export const stopSends = () => {
+  stopping = true;
+};
 
 /** The journal key of a reminder's latest scheduled run. */
 export const latestKey = (runs: Record<string, ReminderRun>, id: string): string | undefined =>
@@ -95,7 +100,7 @@ async function deliver(id: string, date: string | null): Promise<ReminderRun | n
 
   const reminder = findReminder(id);
   const userId = data.config.value.notion.notifyUserId;
-  if (!reminder || !userId || storedKey() !== key) return null;
+  if (stopping || !reminder || !userId || storedKey() !== key) return null;
   // Switched off or rescheduled meanwhile: this occurrence no longer counts (P21).
   if (date !== null && (!reminder.enabled || reminder.activeSince !== activeSince)) return null;
 
@@ -170,6 +175,18 @@ async function settleRuns(now: number): Promise<void> {
 }
 
 /**
+ * A scheduled date is done, and not sent again, once a run of it may have reached Notion or
+ * "Send now" came after it.
+ */
+export function isDone(id: string, date: string): boolean {
+  const { reminderRuns, manualRuns } = data.journal.value;
+  const run = reminderRuns[`${id}|${date}`];
+  if (!run) return false;
+  const neverSent = run.status === 'failed' && (run.code === 'unreachable' || run.code === 'busy');
+  return !neverSent || (manualRuns[id]?.at ?? '') > run.at;
+}
+
+/**
  * The occurrence the timer still has to send (P21): the latest one due in the last 24 hours,
  * without a run, or with one that certainly never reached Notion. That one is tried again from
  * `retryAt`. Null when there is nothing to send.
@@ -179,15 +196,12 @@ export function pending(reminder: Reminder, now: Date): { date: string; retryAt?
   const due = latestDue(reminder.schedule, now);
   if (!due || now.getTime() - due.at.getTime() >= DAY_MS) return null;
   if (due.at.getTime() < Date.parse(reminder.activeSince)) return null;
-  const { resetAt, reminderRuns, manualRuns } = data.journal.value;
+  const { resetAt, reminderRuns } = data.journal.value;
   // After a damaged journal, what was due before may have been sent (P8).
   if (resetAt && due.at.getTime() < Date.parse(resetAt)) return null;
+  if (isDone(reminder.id, due.date)) return null;
   const run = reminderRuns[`${reminder.id}|${due.date}`];
   if (!run) return { date: due.date };
-  // Only when nothing can have been written, and nobody pressed "Send now" since.
-  const manual = manualRuns[reminder.id];
-  const never = run.status === 'failed' && (run.code === 'unreachable' || run.code === 'busy');
-  if (!never || (manual && manual.at > run.at)) return null;
   const retryAt = Date.parse(run.at) + SEND_RETRY_MS;
   return retryAt < due.at.getTime() + DAY_MS ? { date: due.date, retryAt } : null;
 }

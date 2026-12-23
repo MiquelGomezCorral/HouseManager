@@ -315,7 +315,7 @@ export function ExampleRows() {
             status="failed"
             when="1 Dec 10:00"
             notice={{
-              text: 'Not shared with the integration.',
+              text: 'Page not shared.',
               action: { label: 'Open page', href: 'https://www.notion.so/' },
             }}
             onManage={() => setManaged('Test the smoke alarm')}

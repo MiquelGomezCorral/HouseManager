@@ -6,15 +6,12 @@ const API = 'https://api.notion.com/v1';
 const VERSION = '2025-09-03';
 // Above Node's own 10 s to connect, so that a hung connect reports that it never connected.
 const TIMEOUT_MS = 15_000;
-// The connection was never made, so nothing can have changed at Notion.
-const NEVER_SENT = new Set([
-  'ENOTFOUND',
-  'EAI_AGAIN',
-  'ECONNREFUSED',
-  'ENETUNREACH',
-  'EHOSTUNREACH',
-  'UND_ERR_CONNECT_TIMEOUT',
-]);
+
+/** The cause of a failed fetch. Attempts on several addresses fail as one, with "errors". */
+type Cause = { code?: string; syscall?: string; errors?: Cause[] };
+// Failed looking up the name or connecting: nothing was sent, so nothing changed at Notion.
+const beforeConnected = ({ code, syscall }: Cause): boolean =>
+  syscall === 'getaddrinfo' || syscall === 'connect' || code === 'UND_ERR_CONNECT_TIMEOUT';
 
 export type NotionFault =
   | 'key'
@@ -60,8 +57,9 @@ async function call(key: string, method: string, path: string, body?: unknown): 
     status = response.status;
     answer = await response.json().catch(() => null);
   } catch (error) {
-    const code = (error as { cause?: { code?: string } }).cause?.code;
-    throw new NotionError(code && NEVER_SENT.has(code) ? 'unreachable' : 'unconfirmed');
+    const { cause = {} } = error as { cause?: Cause };
+    const attempts = cause.errors?.length ? cause.errors : [cause];
+    throw new NotionError(attempts.every(beforeConnected) ? 'unreachable' : 'unconfirmed');
   }
 
   if (status < 300 && isRecord(answer)) return answer;

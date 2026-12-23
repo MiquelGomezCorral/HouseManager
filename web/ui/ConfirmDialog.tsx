@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 
@@ -7,6 +7,8 @@ export function ConfirmDialog(props: {
   title: string;
   /** The label of the confirming button, such as "Turn off". */
   verb: string;
+  /** Before the label; the busy spinner takes its place, so the button keeps its width. */
+  icon?: ReactNode;
   onConfirm: () => void;
   /** Cancel, Escape and the X. */
   onClose: () => void;
@@ -14,6 +16,7 @@ export function ConfirmDialog(props: {
   error?: string;
   children: ReactNode;
 }) {
+  const textId = useId();
   return (
     <Dialog
       onClose={props.onClose}
@@ -21,16 +24,17 @@ export function ConfirmDialog(props: {
       error={props.error}
       footer={
         <>
-          <Button variant="quiet" size="lg" onClick={props.onClose} data-autofocus>
+          {/* The focus is here, so this reads the consequence out. */}
+          <Button variant="quiet" size="lg" onClick={props.onClose} aria-describedby={textId} data-autofocus>
             Cancel
           </Button>
-          <Button variant="danger" size="lg" busy={props.busy} onClick={props.onConfirm}>
+          <Button variant="danger" size="lg" icon={props.icon} busy={props.busy} onClick={props.onConfirm}>
             {props.verb}
           </Button>
         </>
       }
     >
-      {props.children}
+      <div id={textId}>{props.children}</div>
     </Dialog>
   );
 }

@@ -32,7 +32,7 @@ export function RemindersTab({ state, unreachable }: TabProps) {
       </>
     );
   }
-  return <Reminders state={state} />;
+  return <Reminders state={state} unreachable={unreachable} />;
 }
 
 /** A switch as the user set it, until the state holds the change. */
@@ -46,7 +46,7 @@ type Toggle = {
 
 /** The row has one short line, on a phone too; "Manage" shows the whole error. */
 const SHORT: Record<string, string> = {
-  not_shared: 'Not shared with the integration.',
+  not_shared: 'Page not shared.',
   key: 'Notion refused the key.',
   forbidden: 'The integration is not allowed to write.',
   archived: 'The page is in the Notion trash.',
@@ -54,7 +54,7 @@ const SHORT: Record<string, string> = {
   conflict: 'Notion was changing the page.',
   refused: 'Notion refused the line.',
   unreachable: 'Notion could not be reached.',
-  unconfirmed: 'Check the page before resending.',
+  unconfirmed: 'Check the page first.',
 };
 
 function noticeOf(reminder: ReminderView, connected: boolean, changeKey: () => void): RowNotice | undefined {
@@ -71,16 +71,18 @@ function noticeOf(reminder: ReminderView, connected: boolean, changeKey: () => v
   return { text };
 }
 
-function Reminders({ state }: { state: AppState }) {
+function Reminders({ state, unreachable }: { state: AppState; unreachable: boolean }) {
   const { reminders, notion } = state;
   const now = new Date(state.now);
-  // The reminder in the dialog as it was when opened, or "new".
+  // The reminder in the dialog as last seen, or "new".
   const [open, setOpen] = useState<ReminderView | 'new'>();
   const [asking, setAsking] = useState<'key' | 'person' | 'forget'>();
   const [toggles, setToggles] = useState<Record<string, Toggle>>({});
 
-  // The live one while there is one: deleted elsewhere, the dialog stays with what was typed.
-  const managed = open === 'new' ? undefined : (reminders.find(({ id }) => id === open?.id) ?? open);
+  // Keeps the live one: deleted elsewhere, the dialog stays with what was typed and last seen.
+  const live = typeof open === 'object' ? reminders.find(({ id }) => id === open.id) : undefined;
+  if (live && live !== open) setOpen(live);
+  const managed = open === 'new' ? undefined : (live ?? open);
   const close = () => setOpen(undefined);
   const closeAsking = () => setAsking(undefined);
   const newButton = (
@@ -98,8 +100,10 @@ function Reminders({ state }: { state: AppState }) {
     if (!used.current || document.activeElement !== document.body) return;
     const tab = root.current!;
     const next = tab.querySelector<HTMLElement>('[data-primary]');
-    (next ?? tab.querySelector<HTMLElement>('input, button'))?.focus();
-  }, [open, asking, notion.connected, notion.notifyUserId, reminders.length]);
+    // The page stays where the user left it.
+    (next ?? tab.querySelector<HTMLElement>('input, button'))?.focus({ preventScroll: true });
+    // Not "open" itself: it changes with every poll, which must not move the focus.
+  }, [open === undefined, asking, notion.connected, notion.notifyUserId, reminders.length]);
 
   async function toggle({ id, last }: ReminderView, value: boolean) {
     setToggle(id, { value });
@@ -199,7 +203,15 @@ function Reminders({ state }: { state: AppState }) {
         )}
       </div>
 
-      {open && <ReminderDialog reminder={managed} notion={notion} now={now} onClose={close} />}
+      {open && (
+        <ReminderDialog
+          reminder={managed}
+          notion={notion}
+          now={now}
+          unreachable={unreachable}
+          onClose={close}
+        />
+      )}
       {asking === 'key' && <KeyDialog onClose={closeAsking} />}
       {asking === 'person' && <PersonDialog notion={notion} onClose={closeAsking} />}
       {asking === 'forget' && <ForgetDialog onClose={closeAsking} />}

@@ -42,7 +42,7 @@ function schedule(value: unknown): ReminderSchedule {
   if (kind === 'everyNDays') {
     const { n, startDate } = given;
     if (!isBetween(n, 1, DAYS_MAX)) {
-      throw refuse('n', `Repeat every: enter a number of days from 1 to ${DAYS_MAX}.`);
+      throw refuse('n', `Every (days): enter a number from 1 to ${DAYS_MAX}.`);
     }
     if (!isDate(startDate)) throw refuse('startDate', 'Start date: enter a real date.');
     return { kind, n, startDate, time };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 import type { AppState } from '../server/routes.ts';
 
 const EVERY_MS = 10_000;
@@ -11,6 +11,16 @@ let refresh = () => {};
 
 /** "code" names the refused field or the fault. */
 export type RequestError = Error & { code?: string };
+
+/** Forgets "The server cannot be reached." once the server answers again. */
+export function useBackOnline(
+  unreachable: boolean,
+  setFailure: Dispatch<SetStateAction<RequestError | undefined>>,
+) {
+  useEffect(() => {
+    if (!unreachable) setFailure((failure) => (failure?.code === 'offline' ? undefined : failure));
+  }, [unreachable, setFailure]);
+}
 
 /**
  * A request that changes something. Resolves with the server's answer; otherwise throws an
@@ -28,7 +38,7 @@ export async function send<T = unknown>(
       headers: { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     }).catch(() => {
-      throw new Error('The server cannot be reached.');
+      throw Object.assign(new Error('The server cannot be reached.'), { code: 'offline' });
     });
     const answer = await response.json().catch(() => null);
     if (!response.ok) {

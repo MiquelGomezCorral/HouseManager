@@ -19,17 +19,17 @@ const PEOPLE_RETRY_MS = 5 * 60_000;
 // Anything else would fail as a header, in an error that quotes the value.
 const KEY = /^[\x21-\x7e]{1,200}$/;
 
+// Saving a reminder shows some of these in one line above the buttons, on a phone too.
 const MESSAGES: Record<NotionFault, string> = {
-  key: 'Notion refused the key. Copy it again from the Notion integration settings.',
-  forbidden:
-    'The integration is not allowed to do this. In its Notion settings, allow it to read, insert and update content and to read user information.',
+  key: 'Notion refused the key. Copy it again.',
+  forbidden: 'In Notion, allow content and user access.',
   not_shared:
     'Page not shared with the integration. In Notion, open the page, choose •••\u00a0›\u00a0Connections and add the integration.',
   archived: 'The page is in the Notion trash. Restore it or choose another page.',
-  busy: 'Notion is limiting requests. Try again in a minute.',
+  busy: 'Notion is limiting requests. Try later.',
   conflict: 'Notion was changing the page at the same moment. Check the page, then send it again.',
   refused: 'Notion refused the request. The link must be of a page, not a database.',
-  unreachable: "Notion could not be reached. Check the server's internet.",
+  unreachable: 'Notion is unreachable. Check the internet.',
   unconfirmed: 'Notion did not answer. Try again.',
 };
 
@@ -64,7 +64,7 @@ export function pageIdOf(ref: string): string {
 export function requireKey(): string {
   const key = storedKey();
   if (!key) {
-    throw new HttpError(409, 'not_connected', 'Not connected to Notion. Add the integration key first.');
+    throw new HttpError(409, 'not_connected', 'Not connected to Notion. Add the key first.');
   }
   return key;
 }

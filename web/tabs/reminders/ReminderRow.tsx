@@ -75,17 +75,17 @@ export function ReminderRow(props: {
           <span className="max-w-7/10 shrink-0 overflow-hidden text-ellipsis whitespace-pre">
             {props.schedule} ·{' '}
           </span>
-          {/* Cuts itself and draws its focus ring inside: the row clips whatever sticks out.
-              The 3 px on each side keep the ring off the text. */}
+          {/* The title is what gets cut, so the mark stays. The focus ring is drawn inside: the
+              row clips whatever sticks out. The 3 px on each side keep it off the text. */}
           <a
             href={props.page.url}
             target="_blank"
             rel="noopener noreferrer"
             title={props.page.title}
-            className="relative -ms-[3px] min-w-0 overflow-x-clip px-[3px] text-ellipsis font-semibold text-accent underline underline-offset-2 focus-visible:-outline-offset-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px]"
+            className="relative -ms-[3px] flex min-w-0 items-center px-[3px] font-semibold text-accent underline underline-offset-2 focus-visible:-outline-offset-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px]"
           >
-            {props.page.title}
-            <ArrowSquareOutIcon aria-hidden className="ms-1 inline size-3" />
+            <span className="truncate">{props.page.title}</span>
+            <ArrowSquareOutIcon aria-hidden className="ms-1 size-3 shrink-0" />
           </a>
         </span>
       }
