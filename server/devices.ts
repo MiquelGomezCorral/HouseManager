@@ -39,11 +39,7 @@ const watch = createWatch({
 
 const find = (id: string) => data.config.value.devices.find((device) => device.id === id);
 
-function existing(id: string): Device {
-  const device = find(id);
-  if (!device) throw new HttpError(404, 'not_found', 'This device no longer exists.');
-  return device;
-}
+const gone = () => new HttpError(404, 'not_found', 'This device no longer exists.');
 
 /** The addresses that are watched: one per system, then the LAN IP. */
 function routesOf(device: Device) {
@@ -56,7 +52,9 @@ function routesOf(device: Device) {
   return lanIp ? [...named, { key: 'lan', label: 'LAN', address: lanIp }] : named;
 }
 
-const addressesOf = (device: Device) => routesOf(device).map((route) => route.address);
+/** The addresses of a stored or a sent device that can be looked up: systems, then the LAN IP. */
+const addressesOf = ({ systems, lanIp }: Pick<DeviceInput, 'systems' | 'lanIp'>) =>
+  [...systems.map((system) => system.address), lanIp].filter(isHostName);
 
 async function detectHost(id: string) {
   const device = find(id);
@@ -225,7 +223,7 @@ function build(input: DeviceInput, previous: Device | undefined): Device {
 async function save(id: string | undefined, body: unknown) {
   const input = readInput(body);
   const stored = id === undefined ? undefined : find(id);
-  const addresses = [...input.systems.map((system) => system.address), input.lanIp].filter(isHostName);
+  const addresses = addressesOf(input);
   // The host skips the turn-on checks, but not with a save that moves its entry to another machine.
   // Looked up before the write only when the addresses changed, so a slow name service does not
   // hold every other save.
@@ -241,7 +239,7 @@ async function save(id: string | undefined, body: unknown) {
   await data.config.update((draft) => {
     const index =
       id === undefined ? draft.devices.length : draft.devices.findIndex((d) => d.id === id);
-    if (index < 0) throw new HttpError(404, 'not_found', 'This device no longer exists.');
+    if (index < 0) throw gone();
     const device = build(input, draft.devices[index]);
     draft.devices[index] = device;
     saved = device.id;
@@ -259,7 +257,7 @@ async function save(id: string | undefined, body: unknown) {
 async function remove(id: string) {
   await data.config.update((draft) => {
     const index = draft.devices.findIndex((device) => device.id === id);
-    if (index < 0) throw new HttpError(404, 'not_found', 'This device no longer exists.');
+    if (index < 0) throw gone();
     draft.devices.splice(index, 1);
   });
   hosts.delete(id);
@@ -269,7 +267,8 @@ async function remove(id: string) {
 }
 
 function history(id: string): DeviceHistoryView {
-  const device = existing(id);
+  const device = find(id);
+  if (!device) throw gone();
   const minute = Math.floor(Date.now() / 60_000);
   return {
     end: new Date(minute * 60_000).toISOString(),

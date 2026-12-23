@@ -164,7 +164,6 @@ export function DeviceForm(props: {
   const discard = useDiscard(props.onClose);
   const form = useRef<HTMLFormElement>(null);
   const formId = useId();
-  const added = useRef(0);
   const addSystem = useRef<HTMLButtonElement>(null);
 
   // Read once when the dialog opens, never with the poll (P35).
@@ -296,7 +295,7 @@ export function DeviceForm(props: {
     onChange: (event: { target: { value: string } }) => onChange(event.target.value),
   });
 
-  const address = (index: number, autoFocus = false) => {
+  const address = (index: number) => {
     const name = systemField(FIELD.address, index, count);
     return (
       <div className="col-span-full">
@@ -306,7 +305,6 @@ export function DeviceForm(props: {
           label={FIELD.address}
           tag="required"
           placeholder="tower or 192.0.2.10"
-          data-autofocus={autoFocus || undefined}
         />
         <Pick
           items={tailscale(index)}
@@ -380,8 +378,7 @@ export function DeviceForm(props: {
       onClose={discard.leave}
       title={device ? `Edit ${device.name}` : 'Add device'}
       wide
-      // An old refusal goes while the next try runs.
-      error={saving ? undefined : refusal}
+      error={refusal}
       note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : ''}
       busy={saving}
       footer={
@@ -500,7 +497,7 @@ export function DeviceForm(props: {
                   const os = first.os === 'linux' ? 'windows' : 'linux';
                   flushSync(() => {
                     setErrors({});
-                    set({ systems: [first, blankSystem(`added ${++added.current}`, os)] });
+                    set({ systems: [first, blankSystem('added', os)] });
                   });
                   // This button is gone: on to the new system's first field.
                   form.current!.querySelector<HTMLElement>('[name="label 1"]')?.focus();

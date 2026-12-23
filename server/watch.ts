@@ -20,8 +20,6 @@ type Route = {
   address: string;
   status: RouteStatus;
   lastOkAt: number | null;
-  /** An attempt of the round under way, or of the last one, got no answer. */
-  missed: boolean;
 };
 
 type Watched = {
@@ -33,8 +31,6 @@ type Watched = {
   markedMinute: number;
   /** Rounds in a row with no answer. */
   misses: number;
-  /** An answer came, and no whole round of first attempts has failed since. */
-  up: boolean;
   /** While this is in the future and nothing has answered, the device is starting. */
   startingUntil: number;
 };
@@ -62,7 +58,7 @@ export function createWatch(options: {
         const old = previous?.routes.get(key);
         const known = old?.address === address ? old : undefined;
         const status: RouteStatus = known?.status === 'retrying' ? 'failed' : (known?.status ?? 'checking');
-        return [key, { address, status, lastOkAt: known?.lastOkAt ?? null, missed: false }];
+        return [key, { address, status, lastOkAt: known?.lastOkAt ?? null }];
       }),
     ),
     running: false,
@@ -70,7 +66,6 @@ export function createWatch(options: {
     lastCheckAt: previous?.lastCheckAt ?? null,
     markedMinute: previous?.markedMinute ?? 0,
     misses: 0,
-    up: false,
     startingUntil: previous?.startingUntil ?? 0,
   });
 
@@ -90,7 +85,6 @@ export function createWatch(options: {
     const attempts = starting ? 1 : ATTEMPTS;
     device.running = true;
     device.markedMinute = minute;
-    for (const route of device.routes.values()) route.missed = false;
     options.onRound?.(id);
 
     await Promise.all(
@@ -104,15 +98,11 @@ export function createWatch(options: {
           if (ok) {
             route.status = 'ok';
             route.lastOkAt = Date.now();
-            answered = device.up = true;
+            answered = true;
             device.misses = 0;
             device.startingUntil = 0;
           } else {
             route.status = attempt < attempts || starting ? 'retrying' : 'failed';
-            route.missed = true;
-            if (!answered && [...device.routes.values()].every((other) => other.missed)) {
-              device.up = false;
-            }
           }
         }
         options.record(id, key, route.address, minute, ok);
@@ -136,7 +126,7 @@ export function createWatch(options: {
   const stateOf = (device: Watched): DeviceView['state'] => {
     if (Date.now() < device.startingUntil) return 'starting';
     if (device.misses >= DOWN_AFTER) return 'down';
-    return device.up ? 'up' : 'checking';
+    return [...device.routes.values()].some((route) => route.status === 'ok') ? 'up' : 'checking';
   };
 
   return {
@@ -178,7 +168,6 @@ export function createWatch(options: {
       device.startingUntil = Date.now() + options.startMs;
       device.dueAt = 0;
       device.misses = 0;
-      device.up = false;
     },
 
     status(id: string) {
@@ -202,22 +191,15 @@ export function writeSlot(
   minute: number,
   answered: boolean,
 ): void {
-  const mark = answered ? '1' : '0';
   const entry = routes[key];
   // How far back of the newest mark this minute is; negative when it is newer.
-  const back = entry ? entry.end - minute : 0;
-  if (!entry || entry.address !== address || Math.abs(back) >= SLOTS) {
-    routes[key] = { address, end: minute, slots: mark };
-  } else if (back >= 0) {
-    // A round that ended after a newer minute was marked, or a clock that was set back.
-    const slots = entry.slots.padStart(back + 1, '-');
-    const at = slots.length - 1 - back;
-    entry.slots = slots.slice(0, at) + mark + slots.slice(at + 1);
-  } else {
-    // Minutes in between were not checked: the app was not running.
-    entry.slots = (entry.slots + '-'.repeat(-back - 1) + mark).slice(-SLOTS);
-    entry.end = minute;
-  }
+  const back = entry?.address === address ? entry.end - minute : 0;
+  // A round that ended after a newer minute was marked, or a clock set back less than a day,
+  // writes into the day as it stands. Otherwise the day ends at this minute.
+  const end = back > 0 && back < SLOTS ? entry!.end : minute;
+  const slots = readSlots(entry, address, end);
+  const at = SLOTS - 1 - (end - minute);
+  routes[key] = { address, end, slots: slots.slice(0, at) + (answered ? '1' : '0') + slots.slice(at + 1) };
 }
 
 /** The SLOTS marks that end at `minute`, for the address the route has now. */
