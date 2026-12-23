@@ -1,4 +1,4 @@
-// A confirmation, built from kit parts. The device form is shown with the device rows.
+// A confirmation, built from kit parts. Forms are pages; their parts are under Fields.
 import { useEffect, useState } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';

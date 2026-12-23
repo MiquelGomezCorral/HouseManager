@@ -19,13 +19,17 @@ import {
 } from './validate.ts';
 
 const KINDS = ['pc', 'server', 'nas', 'laptop', 'pi', 'other'] as const;
-const SYSTEM_OS = ['linux', 'windows'] as const;
+export const SYSTEM_OS = ['linux', 'windows', 'macos'] as const;
 const ON_METHODS = ['none', 'wol', 'script'] as const;
 const OFF_METHODS = ['none', 'ssh', 'script'] as const;
 const ACTIONS = ['wake', 'off', 'boot'] as const;
 const SOURCES = ['manual', 'schedule'] as const;
 
-export const OS: Record<(typeof SYSTEM_OS)[number], string> = { linux: 'Linux', windows: 'Windows' };
+export const OS: Record<(typeof SYSTEM_OS)[number], string> = {
+  linux: 'Linux',
+  windows: 'Windows',
+  macos: 'macOS',
+};
 
 /** A system goes by its label, or its OS word. Unnamed ones that share the word show their address. */
 export function systemName(system: System, systems: System[]): string {
@@ -69,11 +73,11 @@ export const addressesOf = ({ systems, lanIp }: { systems: { address: string }[]
 
 /**
  * The other systems a device can be turned on into: they need a boot entry, and the default
- * system, which starts first, an SSH user (P33).
+ * system, which starts first, must be a Linux (it runs grub-reboot) with an SSH user (P33).
  */
 export function bootTargets({ systems }: { systems: System[] }): System[] {
   const [first, ...others] = systems;
-  return first?.sshUser ? others.filter((system) => system.bootEntry !== null) : [];
+  return first?.os === 'linux' && first.sshUser ? others.filter((system) => system.bootEntry !== null) : [];
 }
 
 export type PowerRun = {
@@ -195,7 +199,7 @@ export function deviceProblems(
         ? 'Enter its Tailscale name or IP.'
         : 'Use letters, digits, dots and hyphens only.',
     );
-    need(isOneOf(system.os, SYSTEM_OS), at(FIELD.os), 'Choose Linux or Windows.');
+    need(isOneOf(system.os, SYSTEM_OS), at(FIELD.os), 'Choose Linux, Windows or macOS.');
     need(
       system.sshUser === null || isSshUser(system.sshUser),
       at(FIELD.sshUser),

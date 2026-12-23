@@ -1,38 +1,22 @@
-// What the last send of a saved reminder did, and "Send now".
+// What the last send of a saved reminder did, and the request of "Send now".
 import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
-import { PaperPlaneTiltIcon } from '@phosphor-icons/react/PaperPlaneTilt';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { ReminderView } from '../../../server/reminders-types.ts';
 import { type RequestError, send, useBackOnline } from '../../api.ts';
-import { Button } from '../../ui/Button.tsx';
 import { cx } from '../../ui/cx.ts';
 import { opensPage, ResultMark, RESULTS, resultOf } from './ReminderRow.tsx';
 import { whenWords } from './words.ts';
 
-export function LastResult(props: {
-  reminder: ReminderView;
-  now: Date;
-  unreachable: boolean;
-  /** Why "Send now" cannot be used now. */
-  blocked?: string;
-}) {
-  const reasonId = useId();
+/** "Send now" of a saved reminder: whether a send is under way, and why the last try was refused. */
+export function useSendNow(reminder: ReminderView | undefined, unreachable: boolean) {
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<RequestError>();
-  useBackOnline(props.unreachable, setRefusal);
-  const { pageUrl, id } = props.reminder;
-  // A run under way has no words yet: the last finished one keeps its place, unseen.
-  const [done, setDone] = useState(props.reminder);
-  const attempting = props.reminder.last?.status === 'attempting';
-  if (!attempting && done !== props.reminder) setDone(props.reminder);
-  const running = sending || attempting;
-  const { last, willRetry } = running ? done : props.reminder;
-  const old = running && 'invisible';
+  useBackOnline(unreachable, setRefusal);
 
   async function sendNow() {
     setSending(true);
     try {
-      await send('POST', `/api/reminders/${id}/send`);
+      await send('POST', `/api/reminders/${reminder!.id}/send`);
       setRefusal(undefined);
     } catch (error) {
       const failure = error as RequestError;
@@ -41,6 +25,26 @@ export function LastResult(props: {
     }
     setSending(false);
   }
+
+  return { running: sending || reminder?.last?.status === 'attempting', refusal, send: sendNow };
+}
+
+export function LastResult(props: {
+  reminder: ReminderView;
+  now: Date;
+  running: boolean;
+  refusal?: RequestError;
+  /** Why "Send now" cannot be used now; said here on a phone, where the menu has no room. */
+  blocked?: string;
+}) {
+  const { running, refusal } = props;
+  const { pageUrl } = props.reminder;
+  // A run under way has no words yet: the last finished one keeps its place, unseen.
+  const [done, setDone] = useState(props.reminder);
+  const attempting = props.reminder.last?.status === 'attempting';
+  if (!attempting && done !== props.reminder) setDone(props.reminder);
+  const { last, willRetry } = running ? done : props.reminder;
+  const old = running && 'invisible';
 
   let error = last?.error;
   if (willRetry) {
@@ -51,24 +55,10 @@ export function LastResult(props: {
   else if (last?.code === 'not_shared') error = 'Notion could not open the page.';
 
   return (
-    <section aria-label="Last result" className="mt-3 rounded-control border border-border bg-inset p-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <div role="status" className="min-w-0 tabular-nums">
-          <ResultMark status={running ? 'sending' : resultOf(last)} />
-          <p className={cx('min-h-[1lh] text-meta text-muted', old)}>
-            {last && whenWords(last.at, props.now)}
-          </p>
-        </div>
-        <Button
-          variant="quiet"
-          icon={<PaperPlaneTiltIcon />}
-          busy={running}
-          disabled={Boolean(props.blocked)}
-          aria-describedby={props.blocked ? reasonId : undefined}
-          onClick={sendNow}
-        >
-          Send now
-        </Button>
+    <>
+      <div role="status" className="min-w-0 tabular-nums">
+        <ResultMark status={running ? 'sending' : resultOf(last)} />
+        <p className={cx('min-h-[1lh] text-meta text-muted', old)}>{last && whenWords(last.at, props.now)}</p>
       </div>
       {last && error && (
         <p className={cx('mt-1.5 text-meta wrap-break-word', RESULTS[resultOf(last)].color, old)}>
@@ -86,9 +76,7 @@ export function LastResult(props: {
           {refusal.message}
         </p>
       )}
-      <p id={reasonId} className="text-meta text-muted not-empty:mt-1.5">
-        {props.blocked}
-      </p>
-    </section>
+      <p className="text-meta text-muted not-empty:mt-1.5 sm:hidden">{props.blocked}</p>
+    </>
   );
 }

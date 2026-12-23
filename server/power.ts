@@ -67,7 +67,12 @@ export function sshArgs(system: Pick<System, 'address' | 'sshUser' | 'sshPort'>,
   ];
 }
 
-export const offCommand = (os: System['os']) => (os === 'windows' ? 'shutdown /s /t 0' : 'sudo poweroff');
+const OFF_COMMANDS: Record<System['os'], string> = {
+  linux: 'sudo poweroff',
+  windows: 'shutdown /s /t 0',
+  macos: 'sudo shutdown -h now',
+};
+export const offCommand = (os: System['os']) => OFF_COMMANDS[os];
 
 /**
  * Run on the default system: the next boot goes to the entry, once. It reboots only a machine

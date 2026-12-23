@@ -2,6 +2,7 @@
 import {
   type Device,
   type DeviceView,
+  OS,
   type PowerRun,
   type RouteStatus,
   systemName,
@@ -38,8 +39,9 @@ export function duration(ms: number): string {
 export function describe(device: DeviceView, now: number): string {
   const { noun } = KINDS[device.kind];
   const count = device.systems.length;
-  const windows = count === 1 && device.systems[0].os === 'windows';
-  const prefix = count === 2 ? 'Dual-boot ' : count > 2 ? 'Multi-boot ' : windows ? 'Windows ' : '';
+  const only = count === 1 ? device.systems[0].os : 'linux';
+  const prefix =
+    count === 2 ? 'Dual-boot ' : count > 2 ? 'Multi-boot ' : only === 'linux' ? '' : `${OS[only]} `;
   const kind = prefix + noun;
 
   const answered = Math.max(0, ...device.routes.map((route) => Date.parse(route.lastOkAt ?? '') || 0));

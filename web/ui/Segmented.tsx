@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { cx } from './cx.ts';
-import { FieldNote } from './Field.tsx';
+import { FieldNote, labelLook } from './Field.tsx';
 
 // Shared with the weekday picker.
 export const segmentGroup = 'flex min-h-control rounded-control border border-control-border bg-surface';
@@ -10,7 +10,7 @@ export const segment =
 /** A few exclusive choices side by side: native radios. */
 export function Segmented<T extends string>(props: {
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
@@ -23,10 +23,10 @@ export function Segmented<T extends string>(props: {
       aria-describedby={props.error ? id : undefined}
       className="min-w-0"
     >
-      <legend className="mb-1 text-small font-bold">{props.label}</legend>
+      <legend className={labelLook}>{props.label}</legend>
       <div className={cx(segmentGroup, props.error && 'border-down-text')}>
         {props.options.map((option) => (
-          <label key={option.value} className={cx(segment, 'px-2')}>
+          <label key={option.value} className={cx(segment, 'gap-1.5 px-2 [&_svg]:size-4.25 [&_svg]:shrink-0')}>
             <input
               type="radio"
               name={id}
@@ -34,6 +34,7 @@ export function Segmented<T extends string>(props: {
               checked={option.value === props.value}
               onChange={() => props.onChange(option.value)}
             />
+            {option.icon}
             <span className="truncate" title={option.label}>
               {option.label}
             </span>

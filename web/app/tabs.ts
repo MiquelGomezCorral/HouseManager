@@ -5,8 +5,11 @@ import { DevicesTab } from '../tabs/devices/DevicesTab.tsx';
 import { KitPage } from '../tabs/kit/KitPage.tsx';
 import { RemindersTab } from '../tabs/reminders/RemindersTab.tsx';
 
-/** `state` is null until the first answer arrives. For `now`, see Poll in api.ts. */
-export type TabProps = { state: AppState | null; unreachable: boolean; now: number };
+/**
+ * `state` is null until the first answer arrives. For `now`, see Poll in api.ts. `path` is what
+ * the address holds after the tab: empty for the tab itself, else one of its pages.
+ */
+export type TabProps = { state: AppState | null; unreachable: boolean; now: number; path: string[] };
 
 export type Tab = { id: string; label: string; View: ComponentType<TabProps>; inBar: boolean };
 

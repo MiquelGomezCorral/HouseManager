@@ -206,14 +206,16 @@ export function DeviceRow(props: {
   historyFailed: boolean;
   open: boolean;
   onToggle: () => void;
-  onEdit: () => void;
+  /** The address of the device's page. */
+  editHref: string;
   onRemove: () => void;
   onTurnOn: (action: 'wake' | 'boot', systemId?: string) => Promise<unknown>;
   /** Opens the question before a turn-off. */
   onTurnOff: () => void;
 }) {
   const { device, now, history } = props;
-  const panel = useId();
+  // Also how a page that closes finds the row's chevron again.
+  const panel = `panel-${device.id}`;
   const Icon = ICONS[device.kind];
   const [sending, setSending] = useState(false);
   /** Why the server refused the last press. */
@@ -313,7 +315,7 @@ export function DeviceRow(props: {
           </div>
         )}
         <div className="mt-3 flex justify-between gap-2">
-          <Button variant="quiet" icon={<PencilSimpleIcon />} aria-label={`Edit ${device.name}`} onClick={props.onEdit} className="min-w-27.5">
+          <Button variant="quiet" icon={<PencilSimpleIcon />} aria-label={`Edit ${device.name}`} href={props.editHref} className="min-w-27.5">
             Edit
           </Button>
           <Button variant="remove" icon={<TrashIcon />} aria-label={`Remove ${device.name}`} onClick={props.onRemove} className="min-w-27.5">

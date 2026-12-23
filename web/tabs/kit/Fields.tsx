@@ -1,6 +1,11 @@
-// Inputs, switches, segmented controls and weekday pickers in their states.
-import { useState } from 'react';
+// Inputs, switches, segmented controls, weekday pickers and form page groups in their states.
+import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
+import { LinuxLogoIcon } from '@phosphor-icons/react/LinuxLogo';
+import { WindowsLogoIcon } from '@phosphor-icons/react/WindowsLogo';
+import { useRef, useState } from 'react';
 import { SelectField, TextAreaField, TextField, TimeField } from '../../ui/Field.tsx';
+import { fieldGrid, Group } from '../../ui/FormPage.tsx';
+import { MenuButton } from '../../ui/MenuButton.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { WeekdayPicker } from '../../ui/WeekdayPicker.tsx';
@@ -12,9 +17,14 @@ const KINDS = [
   { value: 'nas', label: 'NAS' },
 ];
 const SYSTEMS = [
-  { value: 'linux', label: 'Linux' },
-  { value: 'windows', label: 'Windows' },
+  { value: 'linux', label: 'Linux', icon: <LinuxLogoIcon /> },
+  { value: 'windows', label: 'Windows', icon: <WindowsLogoIcon /> },
 ] as const;
+const MACHINES = Array.from({ length: 40 }, (_, index) => ({
+  label: `machine-${index + 1}`,
+  hint: `192.0.2.${index + 1}`,
+  onSelect: () => {},
+}));
 
 const grid = 'grid grid-cols-2 items-start gap-x-3.5 gap-y-2.5 max-sm:grid-cols-1';
 
@@ -34,6 +44,29 @@ function SwitchExample(props: { text: string; initial?: boolean; disabled?: bool
   );
 }
 
+function FieldWithList() {
+  const box = useRef<HTMLSpanElement>(null);
+  return (
+    <TextField
+      label="With a list to pick from"
+      placeholder="tower…"
+      boxRef={box}
+      after={
+        <MenuButton
+          variant="plain"
+          aria-label="Pick a machine"
+          icon={<CaretDownIcon />}
+          className="absolute! inset-y-0 end-0"
+          menuLabel="Machines"
+          anchor={box}
+          fit
+          items={MACHINES}
+        />
+      }
+    />
+  );
+}
+
 export function Fields() {
   const [system, setSystem] = useState<'linux' | 'windows'>('linux');
   const [days, setDays] = useState([1, 2, 3, 4, 5]);
@@ -44,9 +77,10 @@ export function Fields() {
       <Demo title="Text fields">
         <div className={grid}>
           <TextField label="Default" placeholder="tower…" />
-          <TextField label="With a hint" tag="optional" placeholder="02:00:00:00:00:01…" hint="Needed for Wake-on-LAN" />
-          <TextField label="With an error" tag="required" placeholder="tower…" error="Enter a name." />
+          <TextField label="With a hint" placeholder="02:00:00:00:00:01…" hint="Needed for Wake-on-LAN" />
+          <TextField label="Required, with an error" required placeholder="tower…" error="Enter a name." />
           <TextField label="Disabled" placeholder="tower…" disabled />
+          <FieldWithList />
           <TextField
             label="Long value"
             placeholder="tower…"
@@ -109,6 +143,19 @@ export function Fields() {
             onChange={() => {}}
           />
         </div>
+      </Demo>
+
+      {/* The whole page, with its index and footer, is at #/devices/new. */}
+      <Demo title="Form page groups">
+        <Group id="kit-group" title="Group" help="A line that says what the group needs.">
+          <div className={fieldGrid}>
+            <TextField label="Name" required placeholder="tower…" />
+            <TextField label="LAN IP" placeholder="192.0.2.20…" />
+          </div>
+        </Group>
+        <Group id="kit-closed" title="Closed group" summary="8 cores · 32 GB · notes">
+          <p className="text-small">Body of the group.</p>
+        </Group>
       </Demo>
 
       <Demo title="Weekday pickers">

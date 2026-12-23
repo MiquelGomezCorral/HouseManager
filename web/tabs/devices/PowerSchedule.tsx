@@ -1,9 +1,8 @@
-// "Power schedule" in an open row (P19, P30): the two times, and what the last action did.
+// The power schedule of a device (P19, P30), edited on its page, and the record of an action.
 import { type KeyboardEvent, useState } from 'react';
 import { bootTargets, type Device, type DeviceView, type PowerRun, systemName } from '../../../server/devices-types.ts';
 import { cx } from '../../ui/cx.ts';
 import { TimeField } from '../../ui/Field.tsx';
-import { Section } from '../../ui/Section.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { DAYS, WeekdayPicker } from '../../ui/WeekdayPicker.tsx';
@@ -61,7 +60,10 @@ function Timing(props: {
 }) {
   const { kind, value } = props;
   const enter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') props.onApply({});
+    if (event.key !== 'Enter') return;
+    // Not the page's Save.
+    event.preventDefault();
+    props.onApply({});
   };
   return (
     <div
@@ -94,10 +96,9 @@ function Timing(props: {
   );
 }
 
+/** Each change is saved at once. */
 export function PowerSchedule(props: {
   device: DeviceView;
-  /** The server's time, for ages. */
-  now: number;
   save: (schedule: Schedule) => Promise<unknown>;
 }) {
   const { device } = props;
@@ -134,52 +135,48 @@ export function PowerSchedule(props: {
   const usable = device.canWake || device.canOff;
 
   return (
-    <Section title="Power schedule" meta={usable ? nextLine(device.scheduleNext) : undefined}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
-        {!usable && (
-          <p className="text-small text-muted">To schedule it, choose how to turn it on or off in Edit.</p>
-        )}
-        {device.canWake && (
-          <Timing
-            kind="on"
-            name={device.name}
-            value={draft.on}
-            onEdit={(part) => setDraft({ ...draft, on: { ...draft.on, ...part } })}
-            onApply={(part) => apply({ ...draft, on: { ...draft.on, ...part } })}
-            boot={
-              others.length > 0 && (
-                <Segmented
-                  label="Boot into"
-                  options={[systems[0], ...others].map((system) => ({
-                    value: system.id,
-                    label: systemName(system, systems),
-                  }))}
-                  value={target}
-                  onChange={(systemId) => apply({ ...draft, on: { ...draft.on, systemId } })}
-                />
-              )
-            }
-          />
-        )}
-        {device.canOff && (
-          <Timing
-            kind="off"
-            name={device.name}
-            value={draft.off}
-            onEdit={(part) => setDraft({ ...draft, off: { ...draft.off, ...part } })}
-            onApply={(part) => apply({ ...draft, off: { ...draft.off, ...part } })}
-          />
-        )}
-        <p role="alert" className="text-small text-down-text empty:hidden">
-          {error}
-        </p>
-        {device.lastPower && (
-          <div className="min-w-0">
-            <h3 className="text-small font-bold">Last power action</h3>
-            <LastRun run={device.lastPower} now={props.now} />
-          </div>
-        )}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="text-body font-heavy">Power schedule</h3>
+        {usable && <p className="text-meta text-muted tabular-nums">{nextLine(device.scheduleNext)}</p>}
       </div>
-    </Section>
+      {!usable && (
+        <p className="text-small text-muted">To schedule it, choose how to turn it on or off above, then save.</p>
+      )}
+      {device.canWake && (
+        <Timing
+          kind="on"
+          name={device.name}
+          value={draft.on}
+          onEdit={(part) => setDraft({ ...draft, on: { ...draft.on, ...part } })}
+          onApply={(part) => apply({ ...draft, on: { ...draft.on, ...part } })}
+          boot={
+            others.length > 0 && (
+              <Segmented
+                label="Boot into"
+                options={[systems[0], ...others].map((system) => ({
+                  value: system.id,
+                  label: systemName(system, systems),
+                }))}
+                value={target}
+                onChange={(systemId) => apply({ ...draft, on: { ...draft.on, systemId } })}
+              />
+            )
+          }
+        />
+      )}
+      {device.canOff && (
+        <Timing
+          kind="off"
+          name={device.name}
+          value={draft.off}
+          onEdit={(part) => setDraft({ ...draft, off: { ...draft.off, ...part } })}
+          onApply={(part) => apply({ ...draft, off: { ...draft.off, ...part } })}
+        />
+      )}
+      <p role="alert" className="text-small text-down-text empty:hidden">
+        {error}
+      </p>
+    </div>
   );
 }

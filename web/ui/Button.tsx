@@ -28,6 +28,8 @@ type ButtonProps = ComponentProps<'button'> & {
   /** Shows a spinner and ignores clicks, but keeps the focus. */
   busy?: boolean;
   icon?: ReactNode;
+  /** Makes it a link with the look of the button. */
+  href?: string;
 };
 
 /** A button with an icon and no children is square; give it an aria-label, also its tooltip. */
@@ -41,33 +43,26 @@ export function Button({
   disabled,
   onClick,
   type = 'button',
+  href,
   ...rest
 }: ButtonProps) {
   const off = disabled || busy;
   const bare = variant === 'ghost' || variant === 'plain';
-  return (
-    <button
-      title={children === undefined ? rest['aria-label'] : undefined}
-      {...rest}
-      type={type}
-      disabled={disabled}
-      aria-disabled={busy || undefined}
-      aria-busy={busy || undefined}
-      onClick={busy ? (event) => event.preventDefault() : onClick}
-      className={cx(
-        buttonShape,
-        'shrink-0',
-        size === 'lg' ? 'min-h-tap min-w-29' : 'min-h-control',
-        children === undefined ? 'w-control' : 'px-3',
-        off
-          ? bare
-            ? 'border-transparent text-muted [--fill:transparent]'
-            : offLook
-          : cx(variants[variant], 'hover:bg-[color-mix(in_srgb,var(--fill),var(--color-ink)_9%)]'),
-        busy && 'cursor-progress',
-        className,
-      )}
-    >
+  const classes = cx(
+    buttonShape,
+    'shrink-0',
+    size === 'lg' ? 'min-h-tap min-w-29' : 'min-h-control',
+    children === undefined ? 'w-control' : 'px-3',
+    off
+      ? bare
+        ? 'border-transparent text-muted [--fill:transparent]'
+        : offLook
+      : cx(variants[variant], 'hover:bg-[color-mix(in_srgb,var(--fill),var(--color-ink)_9%)]'),
+    busy && 'cursor-progress',
+    className,
+  );
+  const content = (
+    <>
       {busy ? (
         <CircleNotchIcon aria-hidden className="size-4.25 shrink-0 animate-spin" />
       ) : (
@@ -78,6 +73,27 @@ export function Button({
         )
       )}
       {children}
+    </>
+  );
+  if (href !== undefined) {
+    return (
+      <a {...(rest as ComponentProps<'a'>)} href={href} className={classes}>
+        {content}
+      </a>
+    );
+  }
+  return (
+    <button
+      title={children === undefined ? rest['aria-label'] : undefined}
+      {...rest}
+      type={type}
+      disabled={disabled}
+      aria-disabled={busy || undefined}
+      aria-busy={busy || undefined}
+      onClick={busy ? (event) => event.preventDefault() : onClick}
+      className={classes}
+    >
+      {content}
     </button>
   );
 }

@@ -56,7 +56,8 @@ export function ReminderRow(props: {
   when?: string;
   /** A warning that belongs to this row, shown under it. */
   notice?: RowNotice;
-  onManage: () => void;
+  /** The address of the reminder's page. */
+  manageHref: string;
 }) {
   return (
     <ListRow
@@ -96,7 +97,7 @@ export function ReminderRow(props: {
         </div>
       }
       action={
-        <Button aria-label={`Manage ${props.name}`} onClick={props.onManage}>
+        <Button aria-label={`Manage ${props.name}`} href={props.manageHref}>
           Manage
         </Button>
       }

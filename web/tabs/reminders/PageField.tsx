@@ -70,6 +70,7 @@ export function PageField(props: {
     <div className="min-w-0">
       <TextField
         label="Notion page"
+        required
         placeholder="Paste a link or ID…"
         autoComplete="off"
         autoCapitalize="none"

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { cx } from './cx.ts';
-import { FieldNote } from './Field.tsx';
+import { FieldNote, labelLook, Required } from './Field.tsx';
 import { segment, segmentGroup } from './Segmented.tsx';
 
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -12,6 +12,8 @@ export function WeekdayPicker(props: {
   onChange: (days: number[]) => void;
   disabled?: boolean;
   error?: string;
+  /** Puts a red star after the label. */
+  required?: boolean;
 }) {
   const id = useId();
   const toggle = (day: number) =>
@@ -26,7 +28,10 @@ export function WeekdayPicker(props: {
       aria-describedby={props.error ? id : undefined}
       className="min-w-0"
     >
-      <legend className="mb-1 text-small font-bold">{props.label}</legend>
+      <legend className={labelLook}>
+        {props.label}
+        {props.required && <Required />}
+      </legend>
       <div className={cx(segmentGroup, props.error && 'border-down-text')}>
         {DAYS.map((name, index) => (
           // The underline marks a chosen day without relying on colour.

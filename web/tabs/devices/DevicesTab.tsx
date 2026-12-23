@@ -1,25 +1,28 @@
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/MagnifyingGlass';
 import { PlusIcon } from '@phosphor-icons/react/Plus';
 import { PowerIcon } from '@phosphor-icons/react/Power';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
-import type { DeviceHistoryView, DeviceView, NetworkView } from '../../../server/devices-types.ts';
+import type { DeviceHistoryView, DeviceView } from '../../../server/devices-types.ts';
 import { read, send } from '../../api.ts';
 import type { TabProps } from '../../app/tabs.ts';
+import { useReturnFocus } from '../../app/useRoute.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
 import { List, ListSkeleton } from '../../ui/List.tsx';
 import { PageTitle } from '../../ui/PageTitle.tsx';
 import { StatusDot } from '../../ui/Status.tsx';
-import { DeviceForm } from './DeviceForm.tsx';
+import { DevicePage } from './DevicePage.tsx';
 import { DeviceRow } from './DeviceRow.tsx';
 import { RemoveDevice } from './RemoveDevice.tsx';
 import { TurnOff } from './TurnOff.tsx';
 import { duration, STATES } from './words.ts';
 
-const loadNetwork = () => read<NetworkView>('/api/network');
-const loadScripts = async () => (await read<{ scripts: string[] }>('/api/power-scripts')).scripts;
 const power = (id: string, action: 'wake' | 'off' | 'boot', systemId?: string) =>
   send('POST', `/api/devices/${id}/power`, { action, systemId });
+
+// Kept outside the list, so a row is still open on the way back from a device's page.
+const openRows = new Set<string>();
 
 /**
  * The history of an open row, read when it opens and again with each answer of the server,
@@ -48,14 +51,62 @@ function useHistory(device: DeviceView, open: boolean) {
 function LiveRow(
   props: Omit<ComponentProps<typeof DeviceRow>, 'history' | 'historyFailed' | 'open' | 'onToggle'>,
 ) {
-  const [open, setOpen] = useState(false);
+  const { id } = props.device;
+  const [open, setOpen] = useState(() => openRows.has(id));
   const history = useHistory(props.device, open);
-  return <DeviceRow {...props} {...history} open={open} onToggle={() => setOpen(!open)} />;
+  function toggle() {
+    if (open) openRows.delete(id);
+    else openRows.add(id);
+    setOpen(!open);
+  }
+  return <DeviceRow {...props} {...history} open={open} onToggle={toggle} />;
 }
 
-export function DevicesTab({ state, now }: TabProps) {
-  // The device as it was when its dialog opened, so a poll never overwrites what is typed.
-  const [form, setForm] = useState<{ device?: DeviceView } | null>(null);
+const dryRunBanner = (
+  <Banner tone="info" className="mb-3">
+    Dry run: nothing is sent.
+  </Banner>
+);
+
+/** The list, or the page at #/devices/new or #/devices/<id>/edit. */
+export function DevicesTab(props: TabProps) {
+  if (props.path.length === 0) return <DeviceList {...props} />;
+  return <DeviceRoute key={props.path.join('/')} {...props} />;
+}
+
+function DeviceRoute({ state, path }: TabProps) {
+  const adding = path.length === 1 && path[0] === 'new';
+  const id = path.length === 2 && path[1] === 'edit' ? path[0] : undefined;
+  const found = state?.devices.find((each) => each.id === id);
+  // Removed elsewhere, the page stays with what was typed and last seen.
+  const [seen, setSeen] = useState(found);
+  if (found && found !== seen) setSeen(found);
+  const device = found ?? seen;
+  if (!state) return <p className="text-small text-muted">Loading…</p>;
+  if (!adding && !device) {
+    return (
+      <EmptyState
+        icon={<MagnifyingGlassIcon />}
+        title="Device not found"
+        text="It may have been removed."
+        action={
+          <Button variant="primary" size="lg" href="#/devices">
+            Back to Devices
+          </Button>
+        }
+      />
+    );
+  }
+  return (
+    <>
+      {state.dryRun && dryRunBanner}
+      <DevicePage key={device?.id ?? 'new'} device={device} />
+    </>
+  );
+}
+
+function DeviceList({ state, now }: TabProps) {
+  useReturnFocus();
   const [removing, setRemoving] = useState<DeviceView | null>(null);
   const [turningOff, setTurningOff] = useState<DeviceView | null>(null);
   /**
@@ -70,7 +121,7 @@ export function DevicesTab({ state, now }: TabProps) {
   }>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (form || removing || !state || !settled.current?.done(state.devices)) return;
+    if (removing || !state || !settled.current?.done(state.devices)) return;
     const { removed } = settled.current;
     settled.current = undefined;
     if (document.activeElement !== document.body) return;
@@ -90,23 +141,15 @@ export function DevicesTab({ state, now }: TabProps) {
   const up = devices.filter((device) => device.state === 'up').length;
   const checked = Math.max(0, ...devices.map((device) => Date.parse(device.lastCheckAt ?? '') || 0));
   const lastCheck = checked ? `Last check ${duration(now - checked)} ago` : 'Not checked yet';
-  const openNew = () => {
-    settled.current = { done: () => true };
-    setForm({});
-  };
   const add = (
-    <Button ref={addButton} variant="primary" size="lg" icon={<PlusIcon />} onClick={openNew}>
+    <Button ref={addButton} variant="primary" size="lg" icon={<PlusIcon />} href="#/devices/new" data-primary>
       Add device
     </Button>
   );
 
   return (
     <>
-      {state?.dryRun && (
-        <Banner tone="info" className="mb-3">
-          Dry run: nothing is sent.
-        </Banner>
-      )}
+      {state?.dryRun && dryRunBanner}
       {state && devices.length === 0 ? (
         <>
           <PageTitle>Devices</PageTitle>
@@ -137,7 +180,7 @@ export function DevicesTab({ state, now }: TabProps) {
                   key={device.id}
                   device={device}
                   now={now}
-                  onEdit={() => setForm({ device })}
+                  editHref={`#/devices/${device.id}/edit`}
                   onRemove={() => setRemoving(device)}
                   onTurnOn={(action, systemId) => power(device.id, action, systemId)}
                   onTurnOff={() => setTurningOff(device)}
@@ -150,19 +193,6 @@ export function DevicesTab({ state, now }: TabProps) {
         </>
       )}
 
-      {form && (
-        <DeviceForm
-          device={form.device}
-          save={async (input) => {
-            if (form.device) return send('PUT', `/api/devices/${form.device.id}`, input);
-            const { id } = await send<{ id: string }>('POST', '/api/devices', input);
-            settled.current = { done: (devices) => devices.some((device) => device.id === id) };
-          }}
-          loadNetwork={loadNetwork}
-          loadScripts={loadScripts}
-          onClose={() => setForm(null)}
-        />
-      )}
       {turningOff && (
         <TurnOff
           device={turningOff}

@@ -36,7 +36,7 @@ export function ThemeSwitch() {
     <div
       role="group"
       aria-label="Theme"
-      className="ms-auto flex shrink-0 rounded-control border border-control-border bg-surface"
+      className="flex shrink-0 rounded-control border border-control-border bg-surface"
     >
       {options.map(({ theme, label, Icon }) => (
         <button

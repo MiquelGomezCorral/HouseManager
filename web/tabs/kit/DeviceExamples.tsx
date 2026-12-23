@@ -1,15 +1,14 @@
-// The real device row and form with made-up data: every state the tab can show.
+// The real device row with made-up data: every state the tab can show.
 import { PlusIcon } from '@phosphor-icons/react/Plus';
 import { type ComponentProps, useState } from 'react';
-import type { DeviceView, NetworkView } from '../../../server/devices-types.ts';
+import type { DeviceView } from '../../../server/devices-types.ts';
 import { Button } from '../../ui/Button.tsx';
 import { List, ListSkeleton } from '../../ui/List.tsx';
 import { PageTitle } from '../../ui/PageTitle.tsx';
-import { DeviceForm } from '../devices/DeviceForm.tsx';
 import { DeviceRow } from '../devices/DeviceRow.tsx';
 import { RemoveDevice } from '../devices/RemoveDevice.tsx';
 import { TurnOff } from '../devices/TurnOff.tsx';
-import { Demo, Line } from './Demo.tsx';
+import { Demo } from './Demo.tsx';
 
 const NOW = Date.parse('2026-01-15T14:10:00Z');
 const ago = (seconds: number) => new Date(NOW - seconds * 1000).toISOString();
@@ -199,18 +198,6 @@ function historyOf(device: DeviceView): Pick<ComponentProps<typeof DeviceRow>, '
   return { history, historyFailed: device.id === 'd_2' };
 }
 
-const NETWORK: NetworkView = {
-  tailscale: [
-    { name: 'tower', address: 'tower-linux', ip: '100.64.0.1', os: 'linux', online: true },
-    { name: 'shelf-nas', address: 'shelf-nas', ip: '100.64.0.2', os: 'linux', online: false },
-  ],
-  lan: [
-    { ip: '192.0.2.10', mac: '02:00:00:00:00:01' },
-    { ip: '192.0.2.12', mac: '02:00:00:00:00:02' },
-  ],
-};
-const loadNetwork = async () => NETWORK;
-const loadNothing = async (): Promise<NetworkView> => ({ tailscale: null, lan: [] });
 /** Stands in for a request, long enough to see the busy state. */
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1500));
 const refuse = async () => {
@@ -218,7 +205,7 @@ const refuse = async () => {
   throw new Error('The server could not save: the data folder is read-only.');
 };
 
-type RowProps = Pick<ComponentProps<typeof DeviceRow>, 'device' | 'onEdit' | 'onRemove' | 'onTurnOff'>;
+type RowProps = Pick<ComponentProps<typeof DeviceRow>, 'device' | 'onRemove' | 'onTurnOff'>;
 
 function Row({ device, ...props }: RowProps) {
   const [open, setOpen] = useState(device.id === 'd_1');
@@ -226,6 +213,7 @@ function Row({ device, ...props }: RowProps) {
     <DeviceRow
       {...props}
       device={device}
+      editHref="#/kit"
       now={NOW}
       {...historyOf(device)}
       open={open}
@@ -235,11 +223,7 @@ function Row({ device, ...props }: RowProps) {
   );
 }
 
-type Form = Pick<ComponentProps<typeof DeviceForm>, 'device' | 'save' | 'loadNetwork'>;
-const loadScripts = async () => ['example-wake-on-lan.mjs'];
-
 export function DeviceExamples() {
-  const [form, setForm] = useState<Form | null>(null);
   const [removing, setRemoving] = useState<string>();
   const [turningOff, setTurningOff] = useState<DeviceView>();
   return (
@@ -248,7 +232,7 @@ export function DeviceExamples() {
         <PageTitle
           note="Last check 12 s ago"
           action={
-            <Button variant="primary" size="lg" icon={<PlusIcon />} onClick={() => setForm({ save: wait, loadNetwork })}>
+            <Button variant="primary" size="lg" icon={<PlusIcon />}>
               Add device
             </Button>
           }
@@ -263,7 +247,6 @@ export function DeviceExamples() {
             <Row
               key={device.id}
               device={device}
-              onEdit={() => setForm({ device, save: wait, loadNetwork })}
               onRemove={() => setRemoving(device.name)}
               onTurnOff={() => setTurningOff(device)}
             />
@@ -274,18 +257,6 @@ export function DeviceExamples() {
         <h2 id="kit-loading" className="mb-2 text-body font-heavy">Loading</h2>
         <ListSkeleton label="Loading example" />
       </section>
-      <Demo title="Device form">
-        <Line>
-          <Button variant="primary" icon={<PlusIcon />} onClick={() => setForm({ save: wait, loadNetwork })}>
-            Open the device form
-          </Button>
-          <Button onClick={() => setForm({ save: refuse, loadNetwork })}>Open a form the server refuses</Button>
-          <Button onClick={() => setForm({ save: wait, loadNetwork: loadNothing })}>
-            Open a form with no network lists
-          </Button>
-        </Line>
-      </Demo>
-      {form && <DeviceForm {...form} loadScripts={loadScripts} onClose={() => setForm(null)} />}
       {turningOff && <TurnOff device={turningOff} turnOff={refuse} onClose={() => setTurningOff(undefined)} />}
       {removing && <RemoveDevice name={removing} remove={wait} onClose={() => setRemoving(undefined)} />}
     </>

@@ -16,6 +16,8 @@
   --color-surface: light-dark(#fffcf7, #252120);
   --color-raised: light-dark(#fffcf7, #2e2927);
   --color-inset: light-dark(#f3ece1, #1f1c1a);
+  /* A list that opens over a card: one step off it in both themes. */
+  --color-layer: light-dark(#f3ece1, #332d2a);
   --color-border: light-dark(#e8dece, #3b3431);
   --color-control-border: light-dark(#94846f, #857a70);
   --color-ink: light-dark(#2c2520, #f3ede5);
@@ -58,6 +60,8 @@
   --text-brand--line-height: 1.625rem;
   --text-page: 1.375rem;
   --text-page--line-height: 1.75rem;
+  --text-hero: 1.875rem;
+  --text-hero--line-height: 2.1875rem;
 
   --font-weight-strong: 650;
   --font-weight-heavy: 750;
@@ -78,6 +82,7 @@
 
   --breakpoint-sm: 37.5rem;
   --container-wrap: 58.0625rem; /* 929px */
+  --container-page: 77.5rem; /* 1240px: a form page and the top bar */
 }
 
 @layer base {
@@ -87,6 +92,10 @@
     /* A focused control scrolls to below the sticky top bar (59 px), not under it. */
     scroll-padding-top: 67px;
     scroll-padding-bottom: 8px;
+  }
+  /* A form page has a bar at the bottom of the window: a focused field scrolls above it. */
+  :root:has(.page-footer) {
+    scroll-padding-bottom: 6rem;
   }
   :root[data-theme='light'] {
     color-scheme: light;

@@ -7,7 +7,7 @@ import { bootCommand, commandLine, offCommand, sshArgs } from './power.ts';
 const system = { address: 'lab-linux.invalid', sshUser: 'labuser', sshPort: 2222 };
 const line = (args: string[]) => commandLine(['ssh', ...args]);
 
-test('the turn-off command of Linux and of Windows, with every ssh option', () => {
+test('the turn-off command of Linux, Windows and macOS, with every ssh option', () => {
   const start =
     'ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=2 -o ServerAliveCountMax=2 ' +
     '-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=';
@@ -19,6 +19,8 @@ test('the turn-off command of Linux and of Windows, with every ssh option', () =
   );
   const windows = line(sshArgs({ ...system, sshPort: null }, offCommand('windows')));
   assert.ok(windows.endsWith('-p 22 labuser@lab-linux.invalid "shutdown /s /t 0"'), windows);
+  const mac = line(sshArgs(system, offCommand('macos')));
+  assert.ok(mac.endsWith('labuser@lab-linux.invalid "sudo shutdown -h now"'), mac);
 });
 
 test('the boot command reboots into the entry only on a machine that just started', () => {

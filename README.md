@@ -51,13 +51,16 @@ To turn devices off over SSH, set `HM_SSH_KEY` in `.env` to a private key on the
 
 ## Power
 
-Each device has its own way to be turned on and off, chosen in its form:
+Each device has its own way to be turned on and off, chosen on its page:
 
 - **Wake-on-LAN packet:** needs the MAC address, and Wake-on-LAN enabled on the device.
-- **Shutdown over SSH:** the app's public key on the device, and on Linux `sudo` without a
-  password for `poweroff`. Booting into a second system also needs it for `grub-reboot` and
-  `reboot`.
+- **Shutdown over SSH:** the app's public key on the device, and `sudo` without a password
+  for `poweroff` on Linux or `shutdown` on macOS. Booting into a second system, from a default
+  Linux system, also needs it for `grub-reboot` and `reboot`.
 - **Script:** a file from [`power-scripts/`](power-scripts/README.md), which says how to add one.
+
+A device has one or more operating systems (Linux, Windows or macOS), and one of them is the
+default. macOS is untested on a real machine.
 
 The host, the machine the app runs on, can only be turned off.
 

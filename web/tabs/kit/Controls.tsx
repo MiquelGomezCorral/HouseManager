@@ -1,4 +1,4 @@
-// Buttons, status marks, sections, banners and empty states.
+// Buttons, status marks, banners and empty states.
 import { BellIcon } from '@phosphor-icons/react/Bell';
 import { CpuIcon } from '@phosphor-icons/react/Cpu';
 import { DesktopTowerIcon } from '@phosphor-icons/react/DesktopTower';
@@ -14,9 +14,8 @@ import { Banner } from '../../ui/Banner.tsx';
 import { Button, type ButtonVariant } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
-import { Section } from '../../ui/Section.tsx';
 import { SplitButton } from '../../ui/SplitButton.tsx';
-import { IconTile, type Status, StatusDot, StatusLine } from '../../ui/Status.tsx';
+import { IconTile, type Status, StatusDot } from '../../ui/Status.tsx';
 import { Tooltip } from '../../ui/Tooltip.tsx';
 import { Demo, Line } from './Demo.tsx';
 
@@ -135,27 +134,6 @@ export function Controls() {
             Turn on
           </Tooltip>
         </Line>
-        <ul className="max-w-88">
-          <StatusLine state="ok" name="Tailscale" value="tower" result="12 s ago" />
-          <StatusLine state="failed" name="LAN" value="192.0.2.10" result="failed" />
-          <StatusLine state="retrying" name="Tailscale" value="a-very-long-address-name.example.invalid" result="retrying" />
-          <StatusLine state="off" name="LAN" value="" result="not configured" />
-          <StatusLine state="checking" name="LAN" value="192.0.2.10" result="checking" />
-        </ul>
-      </Demo>
-
-      <Demo title="Sections">
-        <div>
-          <Section title="Closed section" meta="Next: today 23:30">
-            <p className="text-small">Body of the section.</p>
-          </Section>
-          <Section title="Open section" defaultOpen>
-            <p className="text-small">Body of the section.</p>
-          </Section>
-          <Section title="A section title that is far too long to fit on one line of a narrow phone screen, so it is cut">
-            <p className="text-small">Body of the section.</p>
-          </Section>
-        </div>
       </Demo>
 
       <Demo title="Banners">

@@ -46,7 +46,7 @@ export function ExampleRows() {
             page="Fern"
             status="sent"
             when="Mon 09:00"
-            onManage={() => setManaged('Water the fern')}
+            manageHref="#/kit"
           />
           <ExampleReminder
             name="Descale the kettle"
@@ -54,7 +54,7 @@ export function ExampleRows() {
             page="Kitchen"
             status="sent"
             when="2 days ago"
-            onManage={() => setManaged('Descale the kettle')}
+            manageHref="#/kit"
           />
           <ExampleReminder
             name="Test the smoke alarm"
@@ -67,14 +67,14 @@ export function ExampleRows() {
               text: 'Page not shared.',
               action: { label: 'Open page', href: 'https://www.notion.so/' },
             }}
-            onManage={() => setManaged('Test the smoke alarm')}
+            manageHref="#/kit"
           />
           <ExampleReminder
             name="Clean the air filter"
             schedule="Monthly, day 15 at 09:00"
             page="House things"
             status="unsent"
-            onManage={() => setManaged('Clean the air filter')}
+            manageHref="#/kit"
           />
           <ExampleReminder
             name="Check the mailbox"
@@ -82,7 +82,7 @@ export function ExampleRows() {
             page="House things"
             status="unknown"
             when="Fri 18:00"
-            onManage={() => setManaged('Check the mailbox')}
+            manageHref="#/kit"
           />
           <ExampleReminder
             name="Take out the recycling"
@@ -90,7 +90,7 @@ export function ExampleRows() {
             page="House things"
             status="sending"
             when="Tue 19:00"
-            onManage={() => setManaged('Take out the recycling')}
+            manageHref="#/kit"
           />
           <ExampleReminder
             name="Change the water filter under the kitchen sink before the guests arrive"
@@ -98,7 +98,7 @@ export function ExampleRows() {
             page="A page with a very long title that must be cut"
             status="sent"
             when="Yesterday"
-            onManage={() => setManaged('the water filter')}
+            manageHref="#/kit"
           />
         </List>
         <p className="mt-3 mb-2 text-small text-muted">While the list loads:</p>

@@ -1,17 +1,34 @@
-import { type KeyboardEvent, type ReactNode, type RefObject, type ToggleEvent, useRef } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, type ToggleEvent, useRef } from 'react';
 import { cx } from './cx.ts';
 
-export type MenuItem = { label: string; hint?: ReactNode; disabled?: boolean; onSelect: () => void };
+export type MenuItem = {
+  label: string;
+  hint?: ReactNode;
+  icon?: ReactNode;
+  danger?: boolean;
+  /** A line above it, where another group of items begins. */
+  separated?: boolean;
+  /** Indented under the item above. */
+  sub?: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+};
 
-function place(menu: HTMLElement, anchor: HTMLElement, wide: boolean) {
+/** Room under a field below which its list opens above it instead. */
+const LEAST_ROOM = 160;
+
+function place(menu: HTMLElement, anchor: HTMLElement, fit: boolean) {
   const at = anchor.getBoundingClientRect();
-  const below = at.bottom + 6;
+  const below = at.bottom + (fit ? 4 : 6);
+  if (fit) {
+    // A list of a field: under it, as wide, and as tall as the room there.
+    const room = window.innerHeight - below - 8;
+    menu.style.width = `${at.width}px`;
+    menu.style.maxHeight = room >= LEAST_ROOM ? `${Math.min(320, room)}px` : '';
+  }
   const fits = below + menu.offsetHeight <= window.innerHeight - 8;
   const top = fits ? below : at.top - 6 - menu.offsetHeight;
-  // A wide menu belongs to a trigger at the left of its form, and stays on that side.
-  const left = wide
-    ? Math.min(at.left, window.innerWidth - 8 - menu.offsetWidth)
-    : Math.min(at.right, window.innerWidth - 8) - menu.offsetWidth;
+  const left = fit ? at.left : Math.min(at.right, window.innerWidth - 8) - menu.offsetWidth;
   menu.style.top = `${Math.max(8, top)}px`;
   menu.style.left = `${Math.max(8, left)}px`;
 }
@@ -26,8 +43,10 @@ export function Menu(props: {
   items: MenuItem[];
   anchor: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
-  /** For items whose hint is as long as an address. */
-  wide?: boolean;
+  /** As wide as the anchor, a field, and drawn as a layer over its card. */
+  fit?: boolean;
+  /** Said when there is no item. */
+  empty?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const enabled = () =>
@@ -38,7 +57,7 @@ export function Menu(props: {
     props.onOpenChange(open);
     if (!open) return;
     const menu = ref.current!;
-    place(menu, props.anchor.current!, !!props.wide);
+    place(menu, props.anchor.current!, !!props.fit);
     menu.style.visibility = '';
     enabled()[0]?.focus();
     // The menu is fixed to the window, so it closes when the page scrolls under it, though
@@ -82,33 +101,46 @@ export function Menu(props: {
       onToggle={onToggle}
       onKeyDown={onKeyDown}
       className={cx(
-        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] overflow-y-auto rounded-card border border-border bg-raised p-1 text-ink shadow-menu',
+        'fixed inset-auto m-0 max-h-[min(20rem,calc(100dvh-1rem))] overflow-y-auto border p-1 text-ink shadow-menu',
+        props.fit ? 'rounded-control border-control-border bg-layer' : 'w-45 rounded-card border-border bg-raised',
         // Scrolling past an end must not reach the page, whose scroll closes the menu.
         'overscroll-contain',
         // One grid for all items, so their hints start at one left edge.
-        'grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 open:grid',
-        props.wide ? 'w-72 max-w-[calc(100vw-1rem)]' : 'w-45',
+        'grid-cols-[minmax(0,1fr)_auto] content-start gap-x-2.5 open:grid',
       )}
     >
+      {props.items.length === 0 && props.empty && (
+        <p className="col-span-full px-2.5 py-2 text-small text-muted">{props.empty}</p>
+      )}
       {props.items.map((item, index) => (
-        <button
-          // Two machines can share a label.
-          key={`${index} ${item.label}`}
-          type="button"
-          role="menuitem"
-          tabIndex={-1}
-          disabled={item.disabled}
-          onClick={() => {
-            ref.current!.togglePopover(false);
-            item.onSelect();
-          }}
-          className="col-span-full grid min-h-control w-full grid-cols-subgrid items-center rounded-control px-2.5 text-left text-small font-strong focus:bg-accent-soft focus:text-on-accent-soft focus-visible:-outline-offset-3 enabled:hover:bg-accent-soft enabled:hover:text-on-accent-soft disabled:text-muted"
-        >
-          <span className={cx('truncate', !item.hint && 'col-span-full')} title={item.label}>
-            {item.label}
-          </span>
-          {item.hint && <span className="text-meta font-normal text-muted">{item.hint}</span>}
-        </button>
+        // Two machines can share a label.
+        <Fragment key={`${index} ${item.label}`}>
+          {item.separated && <div role="separator" className="col-span-full my-1 border-t border-border" />}
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            disabled={item.disabled}
+            onClick={() => {
+              ref.current!.togglePopover(false);
+              item.onSelect();
+            }}
+            className={cx(
+              'col-span-full grid min-h-control w-full grid-cols-subgrid items-center rounded-control px-2.5 text-left text-small font-strong focus:bg-accent-soft focus:text-on-accent-soft focus-visible:-outline-offset-3 enabled:hover:bg-accent-soft enabled:hover:text-on-accent-soft disabled:text-muted',
+              item.danger && 'text-down-text',
+              item.sub && 'ps-8.75 font-normal',
+            )}
+          >
+            <span
+              className={cx('flex min-w-0 items-center gap-2 [&_svg]:size-4.25 [&_svg]:shrink-0', !item.hint && 'col-span-full')}
+              title={item.label}
+            >
+              {item.icon}
+              <span className="truncate">{item.label}</span>
+            </span>
+            {item.hint && <span className="text-meta font-normal text-muted">{item.hint}</span>}
+          </button>
+        </Fragment>
       ))}
     </div>
   );

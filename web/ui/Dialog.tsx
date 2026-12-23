@@ -22,8 +22,6 @@ function isOutside(event: { currentTarget: Element; target: EventTarget; clientX
 export function Dialog(props: {
   onClose: () => void;
   title: string;
-  /** The two-column width, for forms. */
-  wide?: boolean;
   /** Why the server refused the last action, shown above the buttons. */
   error?: string;
   /**
@@ -32,8 +30,6 @@ export function Dialog(props: {
    * a button: write both to fit that line. Without it a refusal may take more lines.
    */
   note?: string;
-  /** Such as a fixed height, for a form that must not change it. Never higher than the window. */
-  className?: string;
   /** An action is running and its answer closes the dialog: onClose() is not called meanwhile. */
   busy?: boolean;
   footer: ReactNode;
@@ -98,8 +94,7 @@ export function Dialog(props: {
         'outline-none',
         // The page behind must not scroll.
         'overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim',
-        props.wide ? 'max-w-[34.375rem]' : 'max-w-[27.9375rem]',
-        props.className,
+        'max-w-[27.9375rem]',
       )}
     >
       <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-3 max-sm:px-4 max-sm:pt-4">

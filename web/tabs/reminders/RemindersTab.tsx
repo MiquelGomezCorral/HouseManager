@@ -1,10 +1,12 @@
 import { BellIcon } from '@phosphor-icons/react/Bell';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/MagnifyingGlass';
 import { PlusIcon } from '@phosphor-icons/react/Plus';
 import { useEffect, useRef, useState } from 'react';
 import type { ReminderView } from '../../../server/reminders-types.ts';
 import type { AppState } from '../../../server/routes.ts';
 import { send } from '../../api.ts';
 import type { TabProps } from '../../app/tabs.ts';
+import { useReturnFocus } from '../../app/useRoute.ts';
 import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
@@ -12,11 +14,16 @@ import { InfoLine } from '../../ui/InfoLine.tsx';
 import { List, ListSkeleton } from '../../ui/List.tsx';
 import { PageTitle } from '../../ui/PageTitle.tsx';
 import { ForgetDialog, KeyCard, KeyDialog, PersonDialog } from './Connection.tsx';
-import { ReminderDialog } from './ReminderDialog.tsx';
+import { ReminderPage } from './ReminderPage.tsx';
 import { opensPage, ReminderRow, resultOf, type RowNotice } from './ReminderRow.tsx';
 import { scheduleWords, whenWords } from './words.ts';
 
-export function RemindersTab({ state, unreachable }: TabProps) {
+/** The list, or the page at #/reminders/new or #/reminders/<id>. */
+export function RemindersTab({ state, unreachable, path }: TabProps) {
+  if (path.length > 0 && state) {
+    return <ReminderRoute key={path.join('/')} state={state} unreachable={unreachable} path={path} />;
+  }
+  if (path.length > 0) return <p className="text-small text-muted">Loading…</p>;
   if (!state) {
     return (
       <>
@@ -32,7 +39,34 @@ export function RemindersTab({ state, unreachable }: TabProps) {
       </>
     );
   }
-  return <Reminders state={state} unreachable={unreachable} />;
+  return <Reminders state={state} />;
+}
+
+function ReminderRoute({ state, unreachable, path }: { state: AppState; unreachable: boolean; path: string[] }) {
+  const [id] = path;
+  const adding = path.length === 1 && id === 'new';
+  const found = path.length === 1 ? state.reminders.find((each) => each.id === id) : undefined;
+  // Deleted elsewhere, the page stays with what was typed and last seen.
+  const [seen, setSeen] = useState(found);
+  if (found && found !== seen) setSeen(found);
+  const reminder = found ?? seen;
+  if (!adding && !reminder) {
+    return (
+      <EmptyState
+        icon={<MagnifyingGlassIcon />}
+        title="Reminder not found"
+        text="It may have been deleted."
+        action={
+          <Button variant="primary" size="lg" href="#/reminders">
+            Back to Reminders
+          </Button>
+        }
+      />
+    );
+  }
+  return (
+    <ReminderPage reminder={reminder} notion={state.notion} now={new Date(state.now)} unreachable={unreachable} />
+  );
 }
 
 /** A switch as the user set it, until the state holds the change. */
@@ -71,29 +105,23 @@ function noticeOf(reminder: ReminderView, connected: boolean, changeKey: () => v
   return { text };
 }
 
-function Reminders({ state, unreachable }: { state: AppState; unreachable: boolean }) {
+function Reminders({ state }: { state: AppState }) {
   const { reminders, notion } = state;
   const now = new Date(state.now);
-  // The reminder in the dialog as last seen, or "new".
-  const [open, setOpen] = useState<ReminderView | 'new'>();
+  useReturnFocus();
   const [asking, setAsking] = useState<'key' | 'person' | 'forget'>();
   const [toggles, setToggles] = useState<Record<string, Toggle>>({});
 
-  // Keeps the live one: deleted elsewhere, the dialog stays with what was typed and last seen.
-  const live = typeof open === 'object' ? reminders.find(({ id }) => id === open.id) : undefined;
-  if (live && live !== open) setOpen(live);
-  const managed = open === 'new' ? undefined : (live ?? open);
-  const close = () => setOpen(undefined);
   const closeAsking = () => setAsking(undefined);
   const newButton = (
-    <Button variant="primary" icon={<PlusIcon />} onClick={() => setOpen('new')} data-primary>
+    <Button variant="primary" icon={<PlusIcon />} href="#/reminders/new" data-primary>
       New reminder
     </Button>
   );
   const setToggle = (id: string, toggle: Toggle) => setToggles((all) => ({ ...all, [id]: toggle }));
 
-  // A control that goes away with its own job (the first add, a delete, Forget key, Connect)
-  // takes the focus with it: the next one gets it, never the page body.
+  // A control that goes away with its own job (Forget key, Connect) takes the focus with it:
+  // the next one gets it, never the page body.
   const root = useRef<HTMLDivElement>(null);
   const used = useRef(false);
   useEffect(() => {
@@ -102,8 +130,7 @@ function Reminders({ state, unreachable }: { state: AppState; unreachable: boole
     const next = tab.querySelector<HTMLElement>('[data-primary]');
     // The page stays where the user left it.
     (next ?? tab.querySelector<HTMLElement>('input, button'))?.focus({ preventScroll: true });
-    // Not "open" itself: it changes with every poll, which must not move the focus.
-  }, [open === undefined, asking, notion.connected, notion.notifyUserId, reminders.length]);
+  }, [asking, notion.connected, notion.notifyUserId, reminders.length]);
 
   async function toggle({ id, last }: ReminderView, value: boolean) {
     setToggle(id, { value });
@@ -195,7 +222,7 @@ function Reminders({ state, unreachable }: { state: AppState; unreachable: boole
                       ? { text: `Not saved. ${unsaved}` }
                       : noticeOf(reminder, notion.connected, () => setAsking('key'))
                   }
-                  onManage={() => setOpen(reminder)}
+                  manageHref={`#/reminders/${reminder.id}`}
                 />
               );
             })}
@@ -203,15 +230,6 @@ function Reminders({ state, unreachable }: { state: AppState; unreachable: boole
         )}
       </div>
 
-      {open && (
-        <ReminderDialog
-          reminder={managed}
-          notion={notion}
-          now={now}
-          unreachable={unreachable}
-          onClose={close}
-        />
-      )}
       {asking === 'key' && <KeyDialog onClose={closeAsking} />}
       {asking === 'person' && <PersonDialog notion={notion} onClose={closeAsking} />}
       {asking === 'forget' && <ForgetDialog onClose={closeAsking} />}
