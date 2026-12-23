@@ -225,7 +225,11 @@ export function DeviceForm(props: {
       setRefusal(undefined);
     });
     const invalid = form.current!.querySelector<HTMLElement>('[aria-invalid="true"]');
-    if (invalid) invalid.focus();
+    if (invalid) {
+      invalid.focus();
+      // The words under it too: a field already at the lower edge would keep them out of sight.
+      document.getElementById(invalid.getAttribute('aria-describedby')!)?.scrollIntoView({ block: 'nearest' });
+    }
     // No field on screen for it, so it goes above the buttons.
     else setRefusal(`${problems[0].field}: ${problems[0].message}`);
   }
@@ -378,6 +382,8 @@ export function DeviceForm(props: {
       onClose={discard.leave}
       title={device ? `Edit ${device.name}` : 'Add device'}
       wide
+      // One height, so that nothing typed or shown moves a button. A lower window caps it.
+      className="h-[51rem] min-[30rem]:h-[47rem]"
       error={refusal}
       note={discard.asking ? 'Unsaved changes. Press Discard to lose them.' : ''}
       busy={saving}
