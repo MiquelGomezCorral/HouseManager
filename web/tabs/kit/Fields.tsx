@@ -44,7 +44,7 @@ export function Fields() {
       <Demo title="Text fields">
         <div className={grid}>
           <TextField label="Default" placeholder="tower…" />
-          <TextField label="With a hint" tag="optional" placeholder="02:00:00:00:00:01…" hint="Needed to turn it on" />
+          <TextField label="With a hint" tag="optional" placeholder="02:00:00:00:00:01…" hint="Needed for Wake-on-LAN" />
           <TextField label="With an error" tag="required" placeholder="tower…" error="Enter a name." />
           <TextField label="Disabled" placeholder="tower…" disabled />
           <TextField

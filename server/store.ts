@@ -1,5 +1,5 @@
 // The four data files (P6 to P8): one in-memory owner and one write queue per file.
-import { access, constants, copyFile, mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
+import { access, constants, copyFile, mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   type DeviceConfig,
@@ -54,9 +54,7 @@ export class Store<T> {
     return this.#enqueue(async () => {
       const draft = structuredClone(this.#value);
       change(draft);
-      await this.#write(draft, () => {
-        this.#value = draft;
-      });
+      await this.#write(draft);
     });
   }
 
@@ -94,7 +92,7 @@ export class Store<T> {
     return result;
   }
 
-  async #write(value: T, onReplaced?: () => void): Promise<void> {
+  async #write(value: T): Promise<void> {
     const text = `${JSON.stringify(value, null, 2)}\n`;
     // Never write what the next start would set aside as damaged.
     if (!this.#isShape(JSON.parse(text))) {
@@ -104,20 +102,14 @@ export class Store<T> {
     try {
       await rm(temp, { force: true });
       // Created with its final mode, so secrets are never readable by others.
-      const handle = await open(temp, 'wx', this.#mode);
-      try {
-        await handle.writeFile(text);
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
+      await writeFile(temp, text, { flag: 'wx', mode: this.#mode, flush: true });
       await rename(temp, this.file);
     } catch (error) {
       await rm(temp, { force: true }).catch(() => {});
       throw error;
     }
     // The file now holds the new value, whatever the folder sync below does.
-    onReplaced?.();
+    this.#value = value;
     const folder = await open(path.dirname(this.file), 'r');
     try {
       await folder.sync();
@@ -183,11 +175,11 @@ async function load<T>(
   } catch {
     // Not JSON: handled below like any other damaged file.
   }
-  const aside = `${file}.corrupt-${(await stat(file)).mtime.toISOString().replaceAll(':', '-')}`;
+  const aside = `${file}.corrupt-${(await stat(file)).ctime.toISOString().replaceAll(':', '-')}`;
   // Copied, not renamed: the name stays until a new file replaces it, so a start that fails
   // half-way finds the damage again and repeats the journal reset (P8). Not linked: Linux
   // refuses that for another user's file, and an edit in place would change the kept copy too.
-  // Named after the file's last write, so a later start replaces this copy, not adds one.
+  // Named after the file's last change, so a later start replaces this copy, not adds one.
   await rm(aside, { force: true });
   await copyFile(file, aside);
   console.warn(`${name} was damaged; kept as ${aside}`);

@@ -14,7 +14,6 @@ services:
         max-size: 5m
         max-file: '2'
     environment:
-      - TZ=Europe/Madrid
       # Passed through from the shell or .env only when set.
       - HM_PORT
       - HM_POWER_DRY_RUN

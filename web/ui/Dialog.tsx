@@ -64,6 +64,8 @@ export function Dialog(props: {
       }}
       className={cx(
         'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] scroll-pt-2 scroll-pb-32 overflow-y-auto rounded-card border border-border bg-raised p-5 text-ink shadow-dialog max-sm:p-4',
+        // The page behind must not scroll.
+        'overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-scrim',
         props.wide ? 'max-w-[34.375rem]' : 'max-w-[27.9375rem]',
       )}
     >

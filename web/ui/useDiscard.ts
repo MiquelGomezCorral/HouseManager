@@ -9,7 +9,7 @@ export function useDiscard(close: () => void) {
   const [asking, setAsking] = useState(false);
   return {
     asking,
-    /** For the form's onChange. */
+    /** For the form's onChange, and at the start of submit while asking. */
     edited: () => {
       dirty.current = true;
       setAsking(false);

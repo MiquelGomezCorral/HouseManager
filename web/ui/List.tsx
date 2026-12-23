@@ -65,7 +65,8 @@ export function RowToggle(props: {
       aria-expanded={props.open}
       aria-controls={props.controls}
       onClick={props.onToggle}
-      className="grid h-control w-6 place-items-center text-muted after:absolute after:inset-0 after:rounded-[11px] focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
+      // Focus scrolls only this button into view: the margins stand for the rest of the folded row.
+      className="grid h-control w-6 scroll-mt-4 scroll-mb-32 place-items-center text-muted after:absolute after:inset-0 after:rounded-[11px] focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
     >
       <CaretRightIcon
         aria-hidden

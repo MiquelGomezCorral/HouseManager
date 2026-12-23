@@ -10,7 +10,7 @@ COPY package.json ./
 COPY server ./server
 COPY web-dist ./web-dist
 
-ENV NODE_ENV=production HM_DATA_DIR=/data TZ=Europe/Madrid
+ENV HM_DATA_DIR=/data TZ=Europe/Madrid
 RUN mkdir /data && chown node:node /data
 USER node
 

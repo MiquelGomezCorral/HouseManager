@@ -27,7 +27,7 @@ export function FieldNote({ id, hint, error }: { id: string; hint?: string; erro
   if (!error && !hint) return null;
   return (
     <p id={id} className={cx('mt-1 text-meta', error ? 'flex gap-1 text-down-text' : 'text-muted')}>
-      {error && <WarningIcon aria-hidden weight="bold" className="mt-0.75 size-3.25 shrink-0" />}
+      {error && <WarningIcon aria-hidden className="mt-0.75 size-3.25 shrink-0" />}
       {error ?? hint}
     </p>
   );
@@ -40,7 +40,8 @@ function Field(props: FieldText & { children: (links: ControlLinks) => ReactNode
     <div className={cx('min-w-0', props.className)}>
       <label htmlFor={id} className="mb-1 block text-small font-bold">
         {props.label}
-        {props.tag && <span className="ms-1.5 text-chip font-normal text-muted">{props.tag}</span>}
+        {/* The space is real, so the name reads "Name required", not "Namerequired". */}
+        {props.tag && <span className="ms-1 text-chip font-normal text-muted"> {props.tag}</span>}
       </label>
       {props.children({
         id,

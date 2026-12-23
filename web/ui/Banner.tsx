@@ -1,12 +1,13 @@
 import { InfoIcon } from '@phosphor-icons/react/Info';
-import { WarningIcon } from '@phosphor-icons/react/Warning';
+import { XCircleIcon } from '@phosphor-icons/react/XCircle';
 import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 
 const tones = {
-  danger: { colors: 'bg-down-soft text-down-text', Icon: WarningIcon },
-  info: { colors: 'bg-accent-soft text-on-accent-soft', Icon: InfoIcon },
-};
+  danger: { colors: 'bg-down-soft text-down-text', Icon: XCircleIcon, weight: 'fill' },
+  // No weight of its own: the app's default applies.
+  info: { colors: 'bg-accent-soft text-on-accent-soft', Icon: InfoIcon, weight: undefined },
+} as const;
 
 /** One compact line across the full width. A long text wraps rather than being cut. */
 export function Banner(props: {
@@ -18,7 +19,7 @@ export function Banner(props: {
   role?: 'none';
   className?: string;
 }) {
-  const { colors, Icon } = tones[props.tone ?? 'danger'];
+  const { colors, Icon, weight } = tones[props.tone ?? 'danger'];
   return (
     <div
       role={props.role ?? 'status'}
@@ -28,7 +29,7 @@ export function Banner(props: {
         props.className,
       )}
     >
-      <Icon aria-hidden weight="bold" className="size-3.75 shrink-0" />
+      <Icon aria-hidden weight={weight} className="size-3.75 shrink-0" />
       <p className="min-w-0 flex-1 text-pretty wrap-break-word">{props.children}</p>
       {props.action && (
         <button

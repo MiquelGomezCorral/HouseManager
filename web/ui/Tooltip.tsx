@@ -14,7 +14,7 @@ export function Tooltip({ text, label, children }: { text: string; label?: strin
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setPinned(false);
-      // Only while shown, or it would stay hidden at the next hover.
+      // Only while shown, or it would stay hidden at the next keyboard focus.
       if (root.current!.matches(':hover, :focus-within')) setDismissed(true);
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -31,9 +31,13 @@ export function Tooltip({ text, label, children }: { text: string; label?: strin
   return (
     <span
       ref={root}
-      className="group relative inline-flex justify-center"
+      // A row stretches this span: beside the button and the text, the click stays the row's.
+      className="group pointer-events-none relative inline-flex justify-center *:pointer-events-auto"
       onPointerEnter={() => setDismissed(false)}
-      onPointerLeave={() => setDismissed(false)}
+      // Not while focus is inside: after Escape the focus alone would show it again.
+      onPointerLeave={(event) => {
+        if (!event.currentTarget.matches(':focus-within')) setDismissed(false);
+      }}
       onBlur={() => {
         setPinned(false);
         setDismissed(false);

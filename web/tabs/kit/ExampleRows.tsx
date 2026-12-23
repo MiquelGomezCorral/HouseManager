@@ -39,7 +39,7 @@ const RouteList = ({ items }: { items: Route[] }) => (
 );
 
 const PowerOff = ({ name }: { name: string }) => (
-  <Button icon={<PowerIcon />} aria-label={`Turn off ${name}`} className="w-full">
+  <Button icon={<PowerIcon />} aria-label={`Turn off ${name}`}>
     Turn off
   </Button>
 );
@@ -178,7 +178,7 @@ function DeviceRows() {
           { state: 'off', name: 'LAN', value: '', result: 'not configured' },
         ]}
         action={
-          <Button busy aria-label="Starting attic-pc" className="w-full">
+          <Button busy aria-label="Starting attic-pc">
             Starting…
           </Button>
         }
@@ -215,7 +215,6 @@ function DeviceRows() {
             icon={<PowerIcon />}
             aria-label="Turn off living-room-media-computer-with-a-name-far-too-long-for-its-row"
             disabled
-            className="w-full"
           >
             Turn off
           </Button>

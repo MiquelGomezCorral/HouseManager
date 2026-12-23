@@ -1,7 +1,7 @@
 import type { Job } from './jobs.ts';
 
 /** One tick calls every job. A job that is still running is not started again (P26). */
-export function startScheduler(jobs: Job[], everyMs = 5_000): () => void {
+export function startScheduler(jobs: Job[]): () => void {
   const running = new Set<Job>();
   const tick = () => {
     for (const job of jobs) {
@@ -14,6 +14,6 @@ export function startScheduler(jobs: Job[], everyMs = 5_000): () => void {
     }
   };
   tick();
-  const timer = setInterval(tick, everyMs);
+  const timer = setInterval(tick, 5_000);
   return () => clearInterval(timer);
 }

@@ -112,15 +112,6 @@
     color: var(--color-muted);
     opacity: 1;
   }
-  /* The page behind a modal dialog must not scroll. */
-  dialog:modal {
-    overscroll-behavior: contain;
-  }
-  dialog::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
-    background: var(--color-scrim);
-  }
 }
 
 /* One list is one container; its rows are a grid that folds with the list's width. */
