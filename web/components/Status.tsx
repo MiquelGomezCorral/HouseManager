@@ -20,12 +20,7 @@ const marks = {
 export type Status = keyof typeof marks;
 
 /** Without a label the dot is decoration and the text beside it names the state. */
-export function StatusDot(props: {
-  status: Status;
-  label?: string;
-  small?: boolean;
-  className?: string;
-}) {
+export function StatusDot(props: { status: Status; label?: string; small?: boolean; className?: string }) {
   return (
     <span
       role={props.label ? 'img' : undefined}

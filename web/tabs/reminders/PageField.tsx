@@ -23,9 +23,7 @@ function useLookup(pageId: string | null, unreachable: boolean): Lookup | undefi
         if (abort.signal.aborted) return;
         // A page already found stays.
         setLookup((before) =>
-          before?.pageId === pageId && before.page
-            ? before
-            : { pageId, error: 'The server cannot be reached.' },
+          before?.pageId === pageId && before.page ? before : { pageId, error: 'The server cannot be reached.' },
         );
       }
     }, WAIT_MS);

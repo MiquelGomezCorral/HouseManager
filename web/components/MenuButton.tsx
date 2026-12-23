@@ -28,13 +28,7 @@ export function MenuButton({
           event.currentTarget.click();
         }}
       />
-      <Menu
-        id={id}
-        label={menuLabel}
-        items={items}
-        anchor={trigger}
-        onOpenChange={setOpen}
-      />
+      <Menu id={id} label={menuLabel} items={items} anchor={trigger} onOpenChange={setOpen} />
     </>
   );
 }

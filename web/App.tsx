@@ -20,11 +20,11 @@ export function App() {
         {(unreachable || Boolean(state?.banners.length)) && (
           <div className="mb-3 grid gap-2">
             {unreachable && (
-              <Banner>
-                {state ? 'Server unreachable. Showing the last data.' : 'Server unreachable.'}
-              </Banner>
+              <Banner>{state ? 'Server unreachable. Showing the last data.' : 'Server unreachable.'}</Banner>
             )}
-            {state?.banners.map((text) => <Banner key={text}>{text}</Banner>)}
+            {state?.banners.map((text) => (
+              <Banner key={text}>{text}</Banner>
+            ))}
           </div>
         )}
         <tab.View state={state} unreachable={unreachable} now={now} path={path} />

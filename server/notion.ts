@@ -118,7 +118,10 @@ export async function listPeople(key: string): Promise<Person[]> {
 
 const plainText = (parts: unknown): string =>
   Array.isArray(parts)
-    ? parts.map((part) => (isRecord(part) && isString(part.plain_text) ? part.plain_text : '')).join('').trim()
+    ? parts
+        .map((part) => (isRecord(part) && isString(part.plain_text) ? part.plain_text : ''))
+        .join('')
+        .trim()
     : '';
 
 /** A page's name is its property of type "title", whatever the column is called. */
@@ -160,12 +163,7 @@ export async function readPage(key: string, pageId: string): Promise<Page> {
 }
 
 /** Adds the line that notifies: a mention of the person, then the message. Returns its id. */
-export async function appendLine(
-  key: string,
-  pageId: string,
-  userId: string,
-  message: string,
-): Promise<string> {
+export async function appendLine(key: string, pageId: string, userId: string, message: string): Promise<string> {
   const answer = await call(key, 'PATCH', `/blocks/${pageId}/children`, {
     children: [
       {

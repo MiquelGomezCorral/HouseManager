@@ -15,10 +15,8 @@ export const isOneOf = <T extends string>(value: unknown, options: readonly T[])
 export const isArrayOf = <T>(value: unknown, isItem: (item: unknown) => item is T): value is T[] =>
   Array.isArray(value) && value.every(isItem);
 
-export const isRecordOf = <T>(
-  value: unknown,
-  isItem: (item: unknown) => item is T,
-): value is Record<string, T> => isRecord(value) && Object.values(value).every(isItem);
+export const isRecordOf = <T>(value: unknown, isItem: (item: unknown) => item is T): value is Record<string, T> =>
+  isRecord(value) && Object.values(value).every(isItem);
 
 /** "HH:MM" on a 24-hour clock. */
 export const isTime = (value: unknown): value is string =>

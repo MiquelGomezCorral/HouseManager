@@ -50,9 +50,10 @@ export function LastResult(props: {
   if (willRetry) {
     const why = last?.code === 'busy' ? 'Notion is limiting requests.' : last?.error;
     error = `${why} It will be tried again.`;
+  } else if (last?.code === 'not_shared') {
+    // The page field above already says how to share the page.
+    error = 'Notion could not open the page.';
   }
-  // The page field above already says how to share the page.
-  else if (last?.code === 'not_shared') error = 'Notion could not open the page.';
 
   return (
     <>
@@ -64,7 +65,12 @@ export function LastResult(props: {
         <p className={cx('mt-1.5 text-meta wrap-break-word', RESULTS[resultOf(last)].color, old)}>
           {error}{' '}
           {opensPage(last) && (
-            <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="font-strong underline max-sm:py-3.5">
+            <a
+              href={pageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-strong underline max-sm:py-3.5"
+            >
               Open page in Notion
               <ArrowSquareOutIcon aria-hidden className="ms-1 inline size-3" />
             </a>

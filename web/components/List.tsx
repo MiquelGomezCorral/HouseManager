@@ -61,7 +61,9 @@ export function ListRow(props: {
             {props.chip}
           </div>
           {/* Clips sideways only, so a link here can have a taller touch area. */}
-          <div className="overflow-x-clip text-ellipsis whitespace-nowrap text-small text-muted">{props.description}</div>
+          <div className="overflow-x-clip text-ellipsis whitespace-nowrap text-small text-muted">
+            {props.description}
+          </div>
         </div>
         <div data-part="detail" className="min-w-0 [grid-area:detail]">
           {props.detail}
@@ -77,12 +79,7 @@ export function ListRow(props: {
 }
 
 /** The chevron of an expandable row. Its hit area is the whole row. */
-export function RowToggle(props: {
-  open: boolean;
-  onToggle: () => void;
-  label: string;
-  controls: string;
-}) {
+export function RowToggle(props: { open: boolean; onToggle: () => void; label: string; controls: string }) {
   return (
     <button
       type="button"
@@ -95,10 +92,7 @@ export function RowToggle(props: {
       // On a phone the box itself is 40 px wide too, over the gaps beside its column.
       className="grid h-control w-6 scroll-mt-8 scroll-mb-41 place-items-center max-sm:-mx-2 max-sm:w-10 text-muted after:absolute after:inset-0 after:rounded-[11px] focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
     >
-      <CaretRightIcon
-        aria-hidden
-        className={cx('size-4.25 transition-transform', props.open && 'rotate-90')}
-      />
+      <CaretRightIcon aria-hidden className={cx('size-4.25 transition-transform', props.open && 'rotate-90')} />
     </button>
   );
 }

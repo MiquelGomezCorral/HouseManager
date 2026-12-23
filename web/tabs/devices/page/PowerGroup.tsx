@@ -6,7 +6,13 @@ import { type Power, PowerFields } from '@/web/tabs/devices/PowerFields.tsx';
 import { PowerSchedule } from '@/web/tabs/devices/PowerSchedule.tsx';
 import type { Draft } from './draft.ts';
 
-export function PowerGroup({ device, draft, errors, scripts, onChange }: {
+export function PowerGroup({
+  device,
+  draft,
+  errors,
+  scripts,
+  onChange,
+}: {
   /** Missing for a new device. */
   device?: DeviceView;
   draft: Draft;
@@ -18,13 +24,7 @@ export function PowerGroup({ device, draft, errors, scripts, onChange }: {
   return (
     <Group id="power" title="Power">
       <div className={fieldGrid}>
-        <PowerFields
-          host={!!device?.isHost}
-          value={draft}
-          scripts={scripts}
-          errors={errors}
-          onChange={onChange}
-        />
+        <PowerFields host={!!device?.isHost} value={draft} scripts={scripts} errors={errors} onChange={onChange} />
       </div>
       {/* The schedule saves itself: its changes are not the form's. */}
       <div className="mt-4 border-t border-border pt-3" onChange={(event) => event.stopPropagation()}>

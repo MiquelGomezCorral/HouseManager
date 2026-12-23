@@ -54,11 +54,7 @@ test('the local time stays the same over both Madrid clock changes', () => {
 
 test('every N days counts calendar days from the start date, across a clock change', () => {
   const third: ReminderSchedule = { kind: 'everyNDays', n: 3, startDate: '2027-03-26', time: '09:00' };
-  assert.deepEqual(dates(upcoming(third, '2027-03-01T00:00:00', 3)), [
-    '2027-03-26',
-    '2027-03-29',
-    '2027-04-01',
-  ]);
+  assert.deepEqual(dates(upcoming(third, '2027-03-01T00:00:00', 3)), ['2027-03-26', '2027-03-29', '2027-04-01']);
   assert.equal(latestDue(third, new Date('2027-03-23T12:00:00')), null, 'nothing before the start');
   assert.equal(latestDue(third, new Date('2027-03-26T08:59:00')), null);
   assert.equal(latestDue(third, new Date('2027-03-26T09:00:00'))?.date, '2027-03-26');

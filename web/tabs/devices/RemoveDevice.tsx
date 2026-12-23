@@ -3,11 +3,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/web/components/ConfirmDialog.tsx';
 
 /** Asks before a device is removed. Mount it to open it. */
-export function RemoveDevice(props: {
-  name: string;
-  remove: () => Promise<unknown>;
-  onClose: () => void;
-}) {
+export function RemoveDevice(props: { name: string; remove: () => Promise<unknown>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 

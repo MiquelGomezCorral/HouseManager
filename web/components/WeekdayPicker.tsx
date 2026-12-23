@@ -17,15 +17,10 @@ export function WeekdayPicker(props: {
   const id = useId();
   const toggle = (day: number) =>
     props.onChange(
-      props.value.includes(day)
-        ? props.value.filter((other) => other !== day)
-        : [...props.value, day].sort(),
+      props.value.includes(day) ? props.value.filter((other) => other !== day) : [...props.value, day].sort(),
     );
   return (
-    <fieldset
-      aria-describedby={props.error ? id : undefined}
-      className="min-w-0"
-    >
+    <fieldset aria-describedby={props.error ? id : undefined} className="min-w-0">
       <legend className={labelLook}>
         {props.label}
         {props.required && <Required />}

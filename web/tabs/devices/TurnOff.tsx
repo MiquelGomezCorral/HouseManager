@@ -13,11 +13,7 @@ function consequence(device: DeviceView): string {
 }
 
 /** Asks before a device is turned off. Mount it to open it. */
-export function TurnOff(props: {
-  device: DeviceView;
-  turnOff: () => Promise<unknown>;
-  onClose: () => void;
-}) {
+export function TurnOff(props: { device: DeviceView; turnOff: () => Promise<unknown>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 

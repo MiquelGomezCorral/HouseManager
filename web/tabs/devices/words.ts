@@ -40,8 +40,9 @@ export function describe(device: DeviceView, now: number): string {
   const { noun } = KINDS[device.kind];
   const count = device.systems.length;
   const only = count === 1 ? device.systems[0].os : 'linux';
-  const prefix =
-    count === 2 ? 'Dual-boot ' : count > 2 ? 'Multi-boot ' : only === 'linux' ? '' : `${OS[only]} `;
+  let prefix = only === 'linux' ? '' : `${OS[only]} `;
+  if (count === 2) prefix = 'Dual-boot ';
+  else if (count > 2) prefix = 'Multi-boot ';
   const kind = prefix + noun;
 
   const answered = Math.max(0, ...device.routes.map((route) => Date.parse(route.lastOkAt ?? '') || 0));
@@ -76,7 +77,11 @@ export function connections(device: DeviceView): Connection[] {
  */
 export function mergeSlots(routes: string[]): string {
   return Array.from(routes[0] ?? '', (_, minute) =>
-    routes.some((slots) => slots[minute] === '1') ? '1' : routes.some((slots) => slots[minute] === '0') ? '0' : '-',
+    routes.some((slots) => slots[minute] === '1')
+      ? '1'
+      : routes.some((slots) => slots[minute] === '0')
+        ? '0'
+        : '-',
   ).join('');
 }
 

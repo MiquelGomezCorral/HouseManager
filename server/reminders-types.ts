@@ -130,9 +130,6 @@ export const isReminderConfig = (value: Record<string, unknown>): boolean => {
 };
 
 export const isReminderJournal = (value: Record<string, unknown>): boolean =>
-  isRecordOf(value.reminderRuns, isRun) &&
-  isRecordOf(value.manualRuns, isRun) &&
-  isArrayOf(value.blocks, isBlock);
+  isRecordOf(value.reminderRuns, isRun) && isRecordOf(value.manualRuns, isRun) && isArrayOf(value.blocks, isBlock);
 
-export const isReminderSecrets = (value: Record<string, unknown>): boolean =>
-  isNullableString(value.notionKey);
+export const isReminderSecrets = (value: Record<string, unknown>): boolean => isNullableString(value.notionKey);

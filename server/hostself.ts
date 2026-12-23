@@ -11,8 +11,7 @@ export async function isThisHost(addresses: string[]): Promise<boolean> {
   const own = new Set(
     Object.values(networkInterfaces()).flatMap((list) => (list ?? []).map((each) => each.address)),
   );
-  const isOwn = (ip: string) =>
-    (isIPv4(ip) && ip.startsWith('127.')) || ip === '::1' || own.has(ip);
+  const isOwn = (ip: string) => (isIPv4(ip) && ip.startsWith('127.')) || ip === '::1' || own.has(ip);
   const name = hostname().split('.')[0].toLowerCase();
 
   for (const address of addresses) {

@@ -93,7 +93,9 @@ export function useAppState(): Poll {
         }
       }
       running = false;
-      if (again) return load();
+      if (again) {
+        return load();
+      }
       if (!stopped && document.visibilityState === 'visible') {
         timer = window.setTimeout(load, EVERY_MS);
       }

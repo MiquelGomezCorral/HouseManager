@@ -21,11 +21,7 @@ export type Route = {
   /** A segment such as ":id" becomes a param. */
   path: string;
   /** The returned value is sent as JSON. Throw HttpError to refuse. */
-  handle: (request: {
-    params: Record<string, string>;
-    query: URLSearchParams;
-    body: unknown;
-  }) => unknown;
+  handle: (request: { params: Record<string, string>; query: URLSearchParams; body: unknown }) => unknown;
 };
 
 const BODY_LIMIT = 64 * 1024;
@@ -68,8 +64,7 @@ function readChange(request: IncomingMessage): Promise<string> {
   }
 
   return new Promise((resolve, reject) => {
-    const refuse = () =>
-      reject(new HttpError(413, 'too_large', 'The request body is over 64 KB.'));
+    const refuse = () => reject(new HttpError(413, 'too_large', 'The request body is over 64 KB.'));
     const chunks: Buffer[] = [];
     let size = 0;
     // Too much data is still drained and dropped, so the client can read the answer.
@@ -138,17 +133,11 @@ async function sendFile(response: ServerResponse, root: string, pathname: string
   }
   const type = CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream';
   // Built asset names carry a hash, so only they may be cached for good.
-  const cache = pathname.startsWith('/assets/')
-    ? 'public, max-age=31536000, immutable'
-    : 'no-cache';
+  const cache = pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
   send(response, 200, type, content, cache);
 }
 
-export function createApp(options: {
-  routes: Route[];
-  webRoot: string;
-  allowedHosts: string[];
-}): Server {
+export function createApp(options: { routes: Route[]; webRoot: string; allowedHosts: string[] }): Server {
   const names = new Set(['localhost', hostname().toLowerCase(), ...options.allowedHosts]);
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
@@ -181,9 +170,7 @@ export function createApp(options: {
       if (!(error instanceof HttpError)) console.error(error);
       if (response.headersSent) return response.destroy();
       const known =
-        error instanceof HttpError
-          ? error
-          : new HttpError(500, 'internal', 'Something went wrong on the server.');
+        error instanceof HttpError ? error : new HttpError(500, 'internal', 'Something went wrong on the server.');
       sendJson(response, known.status, {
         error: { code: known.code, message: known.message },
       });

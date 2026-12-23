@@ -13,7 +13,12 @@ import { LastRun, nextLine } from './PowerSchedule.tsx';
 import { RouteChart } from './RouteChart.tsx';
 import { connections, duration, mergeSlots, scheduleLine } from './words.ts';
 
-export const DOTS: Record<RouteStatus, Status> = { ok: 'up', failed: 'down', retrying: 'checking', checking: 'checking' };
+export const DOTS: Record<RouteStatus, Status> = {
+  ok: 'up',
+  failed: 'down',
+  retrying: 'checking',
+  checking: 'checking',
+};
 export const ANSWERS: Record<RouteStatus, string> = {
   ok: 'answering',
   failed: 'no answer',
@@ -154,7 +159,12 @@ function strips(device: DeviceView, history: DeviceHistoryView | null) {
   ];
 }
 
-export function DeviceDetails({ device, now, history, historyFailed }: {
+export function DeviceDetails({
+  device,
+  now,
+  history,
+  historyFailed,
+}: {
   device: DeviceView;
   /** The server's time, for ages. */
   now: number;

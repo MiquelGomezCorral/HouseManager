@@ -41,7 +41,11 @@ export function FieldNote(props: { id: string; hint?: string; error?: string; cl
   return (
     <p
       id={id}
-      className={cx('mt-1 text-meta', error ? 'flex items-start gap-1 text-down-text' : 'text-muted', props.className)}
+      className={cx(
+        'mt-1 text-meta',
+        error ? 'flex items-start gap-1 text-down-text' : 'text-muted',
+        props.className,
+      )}
     >
       {error && <WarningIcon aria-hidden className="mt-0.75 size-3.25 shrink-0" />}
       {error ?? hint}

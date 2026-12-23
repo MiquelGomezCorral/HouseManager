@@ -130,17 +130,12 @@ export type Data = {
 
 export let data: Data;
 
-const isVersioned = (value: unknown): value is Record<string, unknown> =>
-  isRecord(value) && value.version === 1;
+const isVersioned = (value: unknown): value is Record<string, unknown> => isRecord(value) && value.version === 1;
 
-const isConfig = (value: unknown) =>
-  isVersioned(value) && isDeviceConfig(value) && isReminderConfig(value);
+const isConfig = (value: unknown) => isVersioned(value) && isDeviceConfig(value) && isReminderConfig(value);
 const isHistory = (value: unknown) => isVersioned(value) && isDeviceHistory(value);
 const isJournal = (value: unknown) =>
-  isVersioned(value) &&
-  isNullableString(value.resetAt) &&
-  isDeviceJournal(value) &&
-  isReminderJournal(value);
+  isVersioned(value) && isNullableString(value.resetAt) && isDeviceJournal(value) && isReminderJournal(value);
 const isSecrets = (value: unknown) => isRecord(value) && isReminderSecrets(value);
 
 /**

@@ -5,7 +5,9 @@ import { type Tab, tabs } from '@/web/constants/tabs.ts';
 
 /** The address before this one, for closePage(); null before the first change. */
 let previous: string | null = null;
-window.addEventListener('hashchange', (event) => (previous = new URL(event.oldURL).hash));
+window.addEventListener('hashchange', (event) => {
+  previous = new URL(event.oldURL).hash;
+});
 
 /** What the list focuses once a page has closed over to it: a CSS selector. */
 let returnTo: string | undefined;

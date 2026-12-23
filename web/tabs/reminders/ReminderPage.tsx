@@ -86,7 +86,9 @@ export function ReminderPage(props: {
   const sendNow = useSendNow(saved, props.unreachable);
   useBackOnline(props.unreachable, setFailure);
 
-  const set = (change: Partial<Form>) => setForm((before) => ({ ...before, ...change }));
+  const set = (change: Partial<Form>) => {
+    setForm((before) => ({ ...before, ...change }));
+  };
   const canSend = props.notion.connected && props.notion.notifyUserId !== '';
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   // A form typed back to what is saved has nothing to lose.
@@ -137,11 +139,15 @@ export function ReminderPage(props: {
 
   /** The server says when; a changed schedule gets its date once it is saved. */
   function nextWords(reminder: ReminderView): string {
-    if (!reminder.enabled) return 'Switched off: nothing is sent.';
+    if (!reminder.enabled) {
+      return 'Switched off: nothing is sent.';
+    }
     if (JSON.stringify(scheduleOf(form)) !== JSON.stringify(scheduleOf(initial))) {
       return 'Next send: shown after saving.';
     }
-    if (!reminder.next) return 'Next send: none.';
+    if (!reminder.next) {
+      return 'Next send: none.';
+    }
     return `Next send: ${whenWords(reminder.next, props.now)}${canSend ? '' : ', once set up'}.`;
   }
 
@@ -256,7 +262,9 @@ export function ReminderPage(props: {
                 />
               </div>
               {/* Side by side on a phone too: stacked, they would make the cell twice as tall. */}
-              <div className={cx('grid grid-cols-2 items-start gap-x-4', form.kind !== 'everyNDays' && 'invisible')}>
+              <div
+                className={cx('grid grid-cols-2 items-start gap-x-4', form.kind !== 'everyNDays' && 'invisible')}
+              >
                 <AutocompleteField
                   label="Every (days)"
                   required
@@ -298,7 +306,9 @@ export function ReminderPage(props: {
                   noteClassName={cx(
                     'max-w-[58ch] leading-4.5 @min-[28rem]:col-start-2 @min-[28rem]:mt-0! @min-[28rem]:self-center',
                     // A refusal is one line, level with the input.
-                    fieldError('day') ? '@min-[28rem]:row-start-2' : '@min-[28rem]:row-span-2 @min-[28rem]:row-start-1',
+                    fieldError('day')
+                      ? '@min-[28rem]:row-start-2'
+                      : '@min-[28rem]:row-span-2 @min-[28rem]:row-start-1',
                     form.kind !== 'monthly' && 'hidden',
                   )}
                   label="Day of the month"

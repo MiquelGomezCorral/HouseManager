@@ -195,9 +195,7 @@ export function deviceProblems(
     need(
       isHostName(system.address),
       at(FIELD.address),
-      system.address === ''
-        ? 'Enter its Tailscale name or IP.'
-        : 'Use letters, digits, dots and hyphens only.',
+      system.address === '' ? 'Enter its Tailscale name or IP.' : 'Use letters, digits, dots and hyphens only.',
     );
     need(isOneOf(system.os, SYSTEM_OS), at(FIELD.os), 'Choose Linux, Windows or macOS.');
     need(
@@ -205,27 +203,15 @@ export function deviceProblems(
       at(FIELD.sshUser),
       'Start with a letter or "_", then letters, digits, "_", "." or "-".',
     );
-    need(
-      system.sshPort === null || isPort(system.sshPort),
-      at(FIELD.sshPort),
-      'Use a number from 1 to 65535.',
-    );
+    need(system.sshPort === null || isPort(system.sshPort), at(FIELD.sshPort), 'Use a number from 1 to 65535.');
     need(
       system.bootEntry === null || isBootEntry(system.bootEntry),
       at(FIELD.bootEntry),
       'Use up to 80 letters, digits, ".", "_", ":" or "-".',
     );
   });
-  need(
-    input.lanIp === null || isIpv4(input.lanIp),
-    FIELD.lanIp,
-    'Use an IPv4 address, such as 192.0.2.10.',
-  );
-  need(
-    input.mac === null || isMac(input.mac),
-    FIELD.mac,
-    'Use six pairs with colons, such as 02:00:00:00:00:01.',
-  );
+  need(input.lanIp === null || isIpv4(input.lanIp), FIELD.lanIp, 'Use an IPv4 address, such as 192.0.2.10.');
+  need(input.mac === null || isMac(input.mac), FIELD.mac, 'Use six pairs with colons, such as 02:00:00:00:00:01.');
   need(isOneOf(on.method, ON_METHODS), FIELD.on, 'Choose how to turn it on.');
   need(isOneOf(off.method, OFF_METHODS), FIELD.off, 'Choose how to turn it off.');
   const listed = (name: string | null) => isScriptName(name) && (scripts?.includes(name) ?? true);
@@ -259,10 +245,7 @@ const isMethod = (value: unknown, methods: readonly string[]): boolean =>
   isRecord(value) && isOneOf(value.method, methods) && isNullableString(value.script);
 
 const isTiming = (value: unknown): value is Record<string, unknown> =>
-  isRecord(value) &&
-  typeof value.enabled === 'boolean' &&
-  isTime(value.time) &&
-  isWeekdays(value.days);
+  isRecord(value) && typeof value.enabled === 'boolean' && isTime(value.time) && isWeekdays(value.days);
 
 const isDevice = (value: unknown): value is Device => {
   if (!isRecord(value)) return false;
@@ -297,8 +280,7 @@ const isPowerRun = (value: unknown): value is PowerRun =>
   isArrayOf(value.steps, isString) &&
   isNullableString(value.error);
 
-export const isDeviceConfig = (value: Record<string, unknown>): boolean =>
-  isArrayOf(value.devices, isDevice);
+export const isDeviceConfig = (value: Record<string, unknown>): boolean => isArrayOf(value.devices, isDevice);
 
 export const isDeviceJournal = (value: Record<string, unknown>): boolean =>
   isRecordOf(value.scheduleKeys, isString) && isArrayOf(value.powerRuns, isPowerRun);

@@ -39,7 +39,11 @@ export function PowerControl(props: {
   if (stopping || device.busy || device.state === 'starting') {
     const word = stopping ? 'Turning off' : 'Starting';
     return (
-      <Tooltip disabledButton label={`${word} ${name}`} text={stopping ? 'The command is on its way.' : 'Waiting for it to answer.'}>
+      <Tooltip
+        disabledButton
+        label={`${word} ${name}`}
+        text={stopping ? 'The command is on its way.' : 'Waiting for it to answer.'}
+      >
         <CircleNotchIcon aria-hidden className="animate-spin @max-[32.25rem]:hidden" />
         {word}…
       </Tooltip>
@@ -64,7 +68,13 @@ export function PowerControl(props: {
   const others = bootTargets(device);
   if (others.length === 0) {
     return (
-      <Button variant="tonal" icon={power} busy={sending} aria-label={`Turn on ${name}`} onClick={() => onTurnOn('wake')}>
+      <Button
+        variant="tonal"
+        icon={power}
+        busy={sending}
+        aria-label={`Turn on ${name}`}
+        onClick={() => onTurnOn('wake')}
+      >
         Turn on
       </Button>
     );
@@ -78,7 +88,11 @@ export function PowerControl(props: {
       onClick={() => onTurnOn('wake')}
       menuLabel={`Choose a system of ${name}`}
       items={[
-        { label: systemName(systems[0], systems), hint: 'default', onSelect: () => onTurnOn('wake') },
+        {
+          label: systemName(systems[0], systems),
+          hint: 'default',
+          onSelect: () => onTurnOn('wake'),
+        },
         ...others.map((system) => ({
           label: systemName(system, systems),
           onSelect: () => onTurnOn('boot', system.id),

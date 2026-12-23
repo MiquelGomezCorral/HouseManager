@@ -92,12 +92,10 @@ export const commandLine = (parts: string[]) =>
 
 /** The names that can be chosen as a power script: plain files directly in the folder. */
 export async function listScripts(): Promise<string[]> {
-  const entries = await readdir(env.scriptsDir, { withFileTypes: true }).catch(
-    (error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') console.error(`Cannot read the script folder: ${error.message}`);
-      return [];
-    },
-  );
+  const entries = await readdir(env.scriptsDir, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') console.error(`Cannot read the script folder: ${error.message}`);
+    return [];
+  });
   return entries
     .filter((entry) => entry.isFile() && isScriptName(entry.name))
     .map((entry) => entry.name)
@@ -265,9 +263,7 @@ export const lastRun = (id: string): PowerRun | null =>
 
 const save = (record: PowerRun) =>
   data.journal.update((draft) => {
-    const at = draft.powerRuns.findIndex(
-      (each) => each.deviceId === record.deviceId && each.at === record.at,
-    );
+    const at = draft.powerRuns.findIndex((each) => each.deviceId === record.deviceId && each.at === record.at);
     if (at < 0) draft.powerRuns.push(structuredClone(record));
     else draft.powerRuns[at] = structuredClone(record);
     draft.powerRuns.splice(0, draft.powerRuns.length - KEPT);

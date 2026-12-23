@@ -18,8 +18,7 @@ function setup(t: TestContext) {
       pings.push((Date.now() - START) / 1000);
       return network.answers;
     },
-    record: (_id, _key, _address, minute, answered) =>
-      marks.set(minute - START / MINUTE, answered),
+    record: (_id, _key, _address, minute, answered) => marks.set(minute - START / MINUTE, answered),
     roundMs: MINUTE,
     retryMs: 5000,
     downMs: 30 * MINUTE,

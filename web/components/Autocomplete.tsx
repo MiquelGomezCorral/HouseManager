@@ -6,7 +6,16 @@ import { type ComponentProps, type ReactNode, useState } from 'react';
 import { Button } from './Button.tsx';
 import { cx } from '@/web/functions/cx.ts';
 import { controlClass, Field, type FieldText } from './Field.tsx';
-import { listEntry, listGrid, listLayer, listPanel, listSurface, tile, tileGrid, tileRow } from '@/web/constants/listLook.ts';
+import {
+  listEntry,
+  listGrid,
+  listLayer,
+  listPanel,
+  listSurface,
+  tile,
+  tileGrid,
+  tileRow,
+} from '@/web/constants/listLook.ts';
 
 export type Suggestion = {
   /** What picking it puts in the field, and the entry's first word. */
@@ -54,7 +63,9 @@ export function AutocompleteField({
     ? items.filter((item) => [item.value, ...item.words].some((word) => word.toLowerCase().includes(sought)))
     : items;
   const rows = columns
-    ? Array.from({ length: Math.ceil(shown.length / columns) }, (_, at) => shown.slice(at * columns, (at + 1) * columns))
+    ? Array.from({ length: Math.ceil(shown.length / columns) }, (_, at) =>
+        shown.slice(at * columns, (at + 1) * columns),
+      )
     : [];
 
   return (
@@ -131,7 +142,9 @@ export function AutocompleteField({
                                 className={tile}
                               >
                                 {item.value}
-                                {chosen && <CheckIcon aria-label="Chosen" className="absolute top-0.5 right-0.5 size-3" />}
+                                {chosen && (
+                                  <CheckIcon aria-label="Chosen" className="absolute top-0.5 right-0.5 size-3" />
+                                )}
                               </Autocomplete.Item>
                             );
                           })}
@@ -149,7 +162,9 @@ export function AutocompleteField({
                             {item.value}
                           </span>
                           <span className="text-meta font-normal text-muted">{item.hint}</span>
-                          {item.value === value && <CheckIcon aria-label="Chosen" className="col-start-3 size-4" />}
+                          {item.value === value && (
+                            <CheckIcon aria-label="Chosen" className="col-start-3 size-4" />
+                          )}
                         </Autocomplete.Item>
                       ))}
                 </Autocomplete.List>

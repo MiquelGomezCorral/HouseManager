@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "node --watch server/main.ts & vite; kill $!",
     "build": "vite build",
-    "check": "tsc --noEmit && node --test \"server/**/*.test.ts\"",
+    "check": "tsc --noEmit && node --test \"server/**/*.test.ts\" && prettier --check .",
+    "format": "prettier --write .",
     "start": "node server/main.ts"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

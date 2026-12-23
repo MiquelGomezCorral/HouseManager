@@ -34,7 +34,9 @@ import { RemoveDevice } from './RemoveDevice.tsx';
 const loadNetwork = () => read<NetworkView>('/api/network');
 const loadScripts = async () => (await read<{ scripts: string[] }>('/api/power-scripts')).scripts;
 
-export function DevicePage({ device }: {
+export function DevicePage({
+  device,
+}: {
   /** Missing for a new device. */
   device?: DeviceView;
 }) {
@@ -52,13 +54,18 @@ export function DevicePage({ device }: {
   const form = useRef<HTMLFormElement>(null);
   const formId = useId();
 
-  const set = (change: Partial<Draft>) => setDraft((before) => ({ ...before, ...change }));
-  const setSystem = (index: number, change: Partial<SystemDraft>) =>
+  const set = (change: Partial<Draft>) => {
+    setDraft((before) => ({ ...before, ...change }));
+  };
+  const setSystem = (index: number, change: Partial<SystemDraft>) => {
     setDraft((before) => ({
       ...before,
       systems: before.systems.map((system, at) => (at === index ? { ...system, ...change } : system)),
     }));
-  const open = (key: string) => setClosed((before) => before.filter((each) => each !== key));
+  };
+  const open = (key: string) => {
+    setClosed((before) => before.filter((each) => each !== key));
+  };
 
   /** Adds, removes or reorders systems. Errors are numbered by position, so they go. */
   function setSystems(systems: SystemDraft[]) {
@@ -108,9 +115,10 @@ export function DevicePage({ device }: {
       invalid.focus();
       // The words under it too: a field already at the lower edge would keep them out of sight.
       document.getElementById(invalid.getAttribute('aria-describedby')!)?.scrollIntoView({ block: 'nearest' });
+    } else {
+      // No field on screen for it, so it goes into the footer.
+      setRefusal(`${problems[0].field}: ${problems[0].message}`);
     }
-    // No field on screen for it, so it goes into the footer.
-    else setRefusal(`${problems[0].field}: ${problems[0].message}`);
   }
 
   async function submit(event: FormEvent) {
@@ -173,7 +181,9 @@ export function DevicePage({ device }: {
         title={draft.name.trim() || 'New device'}
         sections={sections}
         actions={
-          device && [{ label: 'Remove device', icon: <TrashIcon />, danger: true, onSelect: () => setRemoving(true) }]
+          device && [
+            { label: 'Remove device', icon: <TrashIcon />, danger: true, onSelect: () => setRemoving(true) },
+          ]
         }
         error={refusal}
         {...footerButtons({ formId, discard, saving })}
@@ -215,7 +225,9 @@ export function DevicePage({ device }: {
             await send('DELETE', `/api/devices/${device.id}`);
             closePage('#/devices', '[data-primary]');
           }}
-          onClose={() => setRemoving(false)}
+          onClose={() => {
+            setRemoving(false);
+          }}
         />
       )}
     </form>

@@ -36,8 +36,7 @@ export function Menu(props: {
   onOpenChange: (open: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const enabled = () =>
-    Array.from(ref.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+  const enabled = () => Array.from(ref.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
 
   function onToggle(event: ToggleEvent<HTMLDivElement>) {
     const open = event.newState === 'open';
@@ -115,7 +114,10 @@ export function Menu(props: {
             )}
           >
             <span
-              className={cx('flex min-w-0 items-center gap-2 [&_svg]:size-4.25 [&_svg]:shrink-0', !item.hint && 'col-span-full')}
+              className={cx(
+                'flex min-w-0 items-center gap-2 [&_svg]:size-4.25 [&_svg]:shrink-0',
+                !item.hint && 'col-span-full',
+              )}
               title={item.label}
             >
               {item.icon}

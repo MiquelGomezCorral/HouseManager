@@ -23,7 +23,9 @@ export function RemindersTab({ state, unreachable, path }: TabProps) {
   if (path.length > 0 && state) {
     return <ReminderRoute key={path.join('/')} state={state} unreachable={unreachable} path={path} />;
   }
-  if (path.length > 0) return <p className="text-small text-muted">Loading…</p>;
+  if (path.length > 0) {
+    return <p className="text-small text-muted">Loading…</p>;
+  }
   if (!state) {
     return (
       <>
@@ -93,10 +95,16 @@ const SHORT: Record<string, string> = {
 
 function noticeOf(reminder: ReminderView, connected: boolean, changeKey: () => void): RowNotice | undefined {
   const { last } = reminder;
-  if (!last || (last.status !== 'failed' && last.status !== 'unknown')) return undefined;
-  if (reminder.willRetry) return { text: 'Not sent. It will be tried again.' };
+  if (!last || (last.status !== 'failed' && last.status !== 'unknown')) {
+    return undefined;
+  }
+  if (reminder.willRetry) {
+    return { text: 'Not sent. It will be tried again.' };
+  }
   const text = SHORT[last.code ?? ''] ?? last.error ?? 'Not sent.';
-  if (last.code === 'key' && connected) return { text, action: { label: 'Change key', onClick: changeKey } };
+  if (last.code === 'key' && connected) {
+    return { text, action: { label: 'Change key', onClick: changeKey } };
+  }
   if (opensPage(last)) {
     // The name starts with the words on screen, for voice control.
     const name = `Open page of ${reminder.name} in Notion`;
@@ -143,10 +151,13 @@ function Reminders({ state }: { state: AppState }) {
   }
 
   return (
-    <div ref={root} onFocus={() => (used.current = true)}>
-      <PageTitle action={notion.connected && reminders.length > 0 ? newButton : undefined}>
-        Reminders
-      </PageTitle>
+    <div
+      ref={root}
+      onFocus={() => {
+        used.current = true;
+      }}
+    >
+      <PageTitle action={notion.connected && reminders.length > 0 ? newButton : undefined}>Reminders</PageTitle>
       <div className="grid gap-3">
         {notion.connected && (
           <InfoLine
@@ -170,17 +181,14 @@ function Reminders({ state }: { state: AppState }) {
             {notion.notifyUserName && (
               <>
                 {' '}
-                · reminders notify{' '}
-                <strong className="font-strong text-ink">{notion.notifyUserName}</strong>
+                · reminders notify <strong className="font-strong text-ink">{notion.notifyUserName}</strong>
               </>
             )}
           </InfoLine>
         )}
         {notion.connected && !notion.notifyUserId && (
           <Banner
-            action={
-              notion.people.length > 0 ? { label: 'Choose', onClick: () => setAsking('person') } : undefined
-            }
+            action={notion.people.length > 0 ? { label: 'Choose', onClick: () => setAsking('person') } : undefined}
           >
             Nobody to notify, so nothing is sent.
           </Banner>

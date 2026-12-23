@@ -82,7 +82,9 @@ function DeviceRoute({ state, path }: TabProps) {
   const [seen, setSeen] = useState(found);
   if (found && found !== seen) setSeen(found);
   const device = found ?? seen;
-  if (!state) return <p className="text-small text-muted">Loading…</p>;
+  if (!state) {
+    return <p className="text-small text-muted">Loading…</p>;
+  }
   if (!adding && !device) {
     return (
       <EmptyState
@@ -139,6 +141,7 @@ function DeviceList({ state, now }: TabProps) {
   // While the first state loads, the page already has the shape of a list, so nothing jumps.
   const devices = state?.devices ?? [];
   const up = devices.filter((device) => device.state === 'up').length;
+  const noun = devices.length === 1 ? 'device' : 'devices';
   const checked = Math.max(0, ...devices.map((device) => Date.parse(device.lastCheckAt ?? '') || 0));
   const lastCheck = checked ? `Last check ${duration(now - checked)} ago` : 'Not checked yet';
   const add = (
@@ -163,7 +166,7 @@ function DeviceList({ state, now }: TabProps) {
       ) : (
         <>
           <PageTitle note={state ? lastCheck : 'Loading…'} action={add}>
-            {state ? `${up} of ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} up` : 'Devices'}
+            {state ? `${up} of ${devices.length} ${noun} up` : 'Devices'}
           </PageTitle>
           <ul aria-label="States" className="mb-2 flex flex-wrap gap-x-3.5 gap-y-1 text-meta text-muted">
             {(Object.keys(STATES) as DeviceView['state'][]).map((status) => (
@@ -210,7 +213,9 @@ function DeviceList({ state, now }: TabProps) {
               removed: { row: devices.findIndex((device) => device.id === removing.id), scrollY: window.scrollY },
             };
           }}
-          onClose={() => setRemoving(null)}
+          onClose={() => {
+            setRemoving(null);
+          }}
         />
       )}
     </>

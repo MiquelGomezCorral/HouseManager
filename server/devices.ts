@@ -31,9 +31,7 @@ const hosts = new Set<string>();
 const watch = createWatch({
   ping,
   record: (id, key, address, minute, answered) =>
-    data.history.change((history) =>
-      writeSlot(history.routes, `${id}/${key}`, address, minute, answered),
-    ),
+    data.history.change((history) => writeSlot(history.routes, `${id}/${key}`, address, minute, answered)),
   onRound: (id) => void detectHost(id),
   roundMs: env.watchRoundS * 1000,
   retryMs: env.watchRetryS * 1000,
@@ -107,9 +105,7 @@ function view(device: Device): DeviceView {
     lastOkAt: iso(seen?.routes.get(route.key)?.lastOkAt),
   }));
   // The running system is the one whose Tailscale address answered.
-  const running = device.systems.find(
-    (system) => lines.find((line) => line.key === system.id)?.status === 'ok',
-  );
+  const running = device.systems.find((system) => lines.find((line) => line.key === system.id)?.status === 'ok');
   const runningSystemId = state === 'up' ? (running?.id ?? null) : null;
   return {
     ...device,
@@ -136,8 +132,7 @@ function view(device: Device): DeviceView {
  * by name: read as empty, it would erase what is stored.
  */
 function readInput(body: unknown): DeviceInput {
-  const refuse = (field: string, kind: string) =>
-    new HttpError(400, 'bad_field', `${field}: Send it as ${kind}.`);
+  const refuse = (field: string, kind: string) => new HttpError(400, 'bad_field', `${field}: Send it as ${kind}.`);
   const record = (value: unknown) => (isRecord(value) ? value : {});
   const text = (value: unknown, field: string) => {
     if (value === undefined || value === null) return '';
@@ -245,8 +240,7 @@ async function save(id: string | undefined, body: unknown) {
   let saved = '';
   let kept: ReturnType<typeof routesOf> = [];
   await data.config.update((draft) => {
-    const index =
-      id === undefined ? draft.devices.length : draft.devices.findIndex((d) => d.id === id);
+    const index = id === undefined ? draft.devices.length : draft.devices.findIndex((d) => d.id === id);
     if (index < 0) throw gone();
     const device = build(input, draft.devices[index]);
     draft.devices[index] = device;

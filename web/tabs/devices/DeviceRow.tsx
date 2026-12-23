@@ -142,7 +142,13 @@ export function DeviceRow(props: {
                     location.hash = props.editHref;
                   },
                 },
-                { label: 'Remove', icon: <TrashIcon />, danger: true, separated: true, onSelect: props.onRemove },
+                {
+                  label: 'Remove',
+                  icon: <TrashIcon />,
+                  danger: true,
+                  separated: true,
+                  onSelect: props.onRemove,
+                },
               ]}
             />
           </div>

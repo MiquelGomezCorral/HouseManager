@@ -76,7 +76,12 @@ export function SelectField({
                 {options.length === 0 && <p className="px-2.5 py-2 text-small text-muted">{placeholder}</p>}
                 <Select.List className={listGrid}>
                   {options.map((option) => (
-                    <Select.Item key={option.value} value={option.value} label={option.label} className={listEntry}>
+                    <Select.Item
+                      key={option.value}
+                      value={option.value}
+                      label={option.label}
+                      className={listEntry}
+                    >
                       <Select.ItemText className="col-span-2 truncate">{option.label}</Select.ItemText>
                       <Select.ItemIndicator className="col-start-3">
                         <CheckIcon aria-hidden className="size-4" />

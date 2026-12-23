@@ -6,7 +6,13 @@ import { SelectField } from '@/web/components/Select.tsx';
 import { KINDS } from '@/web/tabs/devices/words.ts';
 import { fieldProps, type FormProps } from './fields.ts';
 
-export function DeviceGroup({ device, draft, errors, set, picked }: FormProps & {
+export function DeviceGroup({
+  device,
+  draft,
+  errors,
+  set,
+  picked,
+}: FormProps & {
   /** Missing for a new device. */
   device?: DeviceView;
   picked: (fields: string[]) => void;

@@ -19,7 +19,12 @@ export function PowerFields(props: {
   onChange: (change: Partial<Power>) => void;
 }) {
   const { value, scripts, errors } = props;
-  const none = scripts === undefined ? 'Reading the folder…' : scripts?.length ? 'Choose a script…' : 'No script in the folder';
+  const none =
+    scripts === undefined
+      ? 'Reading the folder…'
+      : scripts?.length
+        ? 'Choose a script…'
+        : 'No script in the folder';
 
   return (['on', 'off'] as const).map((way) => {
     if (way === 'on' && props.host) return null;

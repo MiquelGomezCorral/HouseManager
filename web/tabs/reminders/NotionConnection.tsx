@@ -145,13 +145,7 @@ function ConnectionDialog(props: {
           </>
         }
       >
-        <form
-          ref={change.form}
-          id="notion-form"
-          noValidate
-          onSubmit={submit}
-          onChange={changed}
-        >
+        <form ref={change.form} id="notion-form" noValidate onSubmit={submit} onChange={changed}>
           {props.children(change.error, changed)}
           <p role="alert" className="sr-only">
             {change.error}
@@ -168,9 +162,7 @@ export function KeyDialog({ onClose }: { onClose: () => void }) {
   return (
     <ConnectionDialog title="Notion key" onClose={onClose} body={{ key }}>
       {/* Two lines: the hint takes one, a refused key two. */}
-      {(error) => (
-        <KeyField value={key} onChange={setKey} error={error} autoFocus noteClassName="min-h-[2lh]" />
-      )}
+      {(error) => <KeyField value={key} onChange={setKey} error={error} autoFocus noteClassName="min-h-[2lh]" />}
     </ConnectionDialog>
   );
 }
@@ -206,7 +198,9 @@ export function ForgetDialog({ onClose }: { onClose: () => void }) {
       verb="Forget key"
       busy={change.busy}
       error={change.error}
-      onConfirm={() => void change.run()}
+      onConfirm={() => {
+        void change.run();
+      }}
       onClose={() => {
         if (!change.busy) onClose();
       }}

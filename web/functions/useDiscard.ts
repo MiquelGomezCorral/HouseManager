@@ -27,9 +27,13 @@ export function useDiscard(close: () => void) {
   return {
     asking,
     /** For the form's onChange. */
-    edited: () => (dirty.current = true),
+    edited: () => {
+      dirty.current = true;
+    },
     /** The form is back to what is saved, so there is nothing to lose. */
-    clean: () => (dirty.current = false),
+    clean: () => {
+      dirty.current = false;
+    },
     /** For Cancel and Escape. */
     leave: () => {
       if (!dirty.current) return close();
@@ -37,7 +41,9 @@ export function useDiscard(close: () => void) {
       setAsking(true);
     },
     /** The dialog's Keep editing. */
-    stay: () => setAsking(false),
+    stay: () => {
+      setAsking(false);
+    },
     /** The dialog's Discard: on to the pressed link, or out as Cancel does. */
     drop: () => {
       if (link.current) location.hash = link.current;

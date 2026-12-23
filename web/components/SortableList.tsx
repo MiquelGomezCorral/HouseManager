@@ -26,9 +26,10 @@ const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 export const sortableGutter = 'ps-7';
 
 function Row(props: { id: string; label: string; alone: boolean; children: (handle: ReactNode) => ReactNode }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: props.id,
-  });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({
+      id: props.id,
+    });
   // One box cannot be moved, but its handle stays, switched off: a second box then shifts nothing.
   const handle = (
     <button

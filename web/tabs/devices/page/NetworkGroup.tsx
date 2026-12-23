@@ -4,7 +4,14 @@ import { AutocompleteField, type Suggestion } from '@/web/components/Autocomplet
 import { fieldGrid, Group } from '@/web/components/FormPage.tsx';
 import { exact, fieldProps, type FormProps } from './fields.ts';
 
-export function NetworkGroup({ device, draft, errors, set, picked, network }: FormProps & {
+export function NetworkGroup({
+  device,
+  draft,
+  errors,
+  set,
+  picked,
+  network,
+}: FormProps & {
   /** Missing for a new device. */
   device?: DeviceView;
   picked: (fields: string[]) => void;

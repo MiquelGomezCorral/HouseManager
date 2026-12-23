@@ -34,10 +34,12 @@ function StripSvg(props: { strip: Strip; failed: boolean; hours: ReturnType<type
   const id = useId();
   const hatch = `${id}hatch`;
   const bar = `${id}bar`;
+  let spoken = props.failed ? 'not read' : 'loading';
+  if (strip.slots) spoken = summary([strip.slots]);
   return (
     <svg
       role="img"
-      aria-label={`${strip.label}: ${strip.slots ? summary([strip.slots]) : props.failed ? 'not read' : 'loading'}`}
+      aria-label={`${strip.label}: ${spoken}`}
       height={HEIGHT}
       className="block w-full overflow-visible"
     >
@@ -91,6 +93,9 @@ export function RouteChart({ routes, end, failed }: { routes: Strip[]; end: numb
   const start = end - DAY + 60_000;
   const hours = hoursFrom(start);
   const loaded = routes.flatMap((route) => route.slots ?? []);
+  let found = 'Loading…';
+  if (failed) found = 'Could not be read. Trying again.';
+  else if (loaded.length > 0) found = summary(loaded);
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
@@ -100,7 +105,7 @@ export function RouteChart({ routes, end, failed }: { routes: Strip[]; end: numb
           role={failed ? 'status' : undefined}
           className={cx('text-small tabular-nums max-[40rem]:basis-full', failed && 'text-down-text')}
         >
-          {failed ? 'Could not be read. Trying again.' : loaded.length > 0 ? summary(loaded) : 'Loading…'}
+          {found}
         </p>
       </div>
       <div className="grid grid-cols-[minmax(0,4rem)_minmax(0,1fr)] items-center gap-x-1 gap-y-1.5">
@@ -127,7 +132,10 @@ export function RouteChart({ routes, end, failed }: { routes: Strip[]; end: numb
           <span className="absolute left-full -translate-x-1/2">now</span>
         </div>
       </div>
-      <ul aria-label="Legend" className="mt-1 flex flex-wrap items-center gap-x-4.5 gap-y-1.5 text-meta text-muted">
+      <ul
+        aria-label="Legend"
+        className="mt-1 flex flex-wrap items-center gap-x-4.5 gap-y-1.5 text-meta text-muted"
+      >
         <li className={key}>
           <span aria-hidden className="h-2.5 w-3.5 rounded-[2px] bg-ok-mark" />
           Answered

@@ -22,9 +22,7 @@ function requestFor(device: Device, kind: Kind): PowerRequest | null {
   if (device.power[kind].method === 'none') return null;
   if (kind === 'off') return { action: 'off' };
   const system = device.systems.find((each) => each.id === device.schedule.on.systemId);
-  return system && system !== device.systems[0]
-    ? { action: 'boot', systemId: system.id }
-    : { action: 'wake' };
+  return system && system !== device.systems[0] ? { action: 'boot', systemId: system.id } : { action: 'wake' };
 }
 
 const weekly = (device: Device, kind: Kind) => {

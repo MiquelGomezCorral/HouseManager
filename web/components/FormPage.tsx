@@ -41,7 +41,9 @@ function useCurrent(ids: string[]) {
   const jumping = useRef<number>(undefined);
   const hold = () => {
     window.clearTimeout(jumping.current);
-    jumping.current = window.setTimeout(() => (jumping.current = undefined), 150);
+    jumping.current = window.setTimeout(() => {
+      jumping.current = undefined;
+    }, 150);
   };
   const key = ids.join(' ');
   useEffect(() => {
@@ -52,7 +54,9 @@ function useCurrent(ids: string[]) {
       // In a short window a third of it is still behind the title row, and a jump lands 8 px under that.
       const head = document.querySelector('.page-head')?.getBoundingClientRect().bottom ?? 0;
       const line = Math.max(window.innerHeight / 3, head + 9);
-      const passed = list.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < line);
+      const passed = list.filter(
+        (id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < line,
+      );
       const end = document.documentElement.scrollHeight - window.innerHeight;
       setCurrent((window.scrollY > 0 && window.scrollY >= end - 2 ? list.at(-1) : passed.at(-1)) ?? list[0]);
     };
@@ -126,13 +130,7 @@ export function FormPage(props: {
             {props.title}
           </span>
         </h1>
-        <MenuButton
-          variant="quiet"
-          icon={<ListIcon />}
-          menuLabel="Sections"
-          items={items}
-          className="sm:hidden"
-        >
+        <MenuButton variant="quiet" icon={<ListIcon />} menuLabel="Sections" items={items} className="sm:hidden">
           Sections
         </MenuButton>
       </div>

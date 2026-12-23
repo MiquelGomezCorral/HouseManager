@@ -9,7 +9,12 @@ export type FormProps = {
 };
 
 /** Names that are not prose: no correction and no capital letter from the keyboard. */
-export const exact = { autoCapitalize: 'none', autoComplete: 'off', autoCorrect: 'off', spellCheck: false } as const;
+export const exact = {
+  autoCapitalize: 'none',
+  autoComplete: 'off',
+  autoCorrect: 'off',
+  spellCheck: false,
+} as const;
 
 export function fieldProps(errors: Record<string, string>) {
   /** The props every field needs: its name, error, value and change. */

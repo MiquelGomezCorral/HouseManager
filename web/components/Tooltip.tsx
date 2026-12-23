@@ -48,7 +48,9 @@ export function Tooltip({
       ref={root}
       // A row stretches this span: beside the button and the text, the click stays the row's.
       className="group pointer-events-none relative inline-flex justify-center *:pointer-events-auto"
-      onPointerEnter={() => setDismissed(false)}
+      onPointerEnter={() => {
+        setDismissed(false);
+      }}
       onFocus={(event) => {
         setDismissed(false);
         setTabbed(event.target.matches(':focus-visible'));

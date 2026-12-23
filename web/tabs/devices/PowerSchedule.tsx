@@ -26,11 +26,16 @@ export function LastRun({ run, now }: { run: PowerRun; now: number }) {
       <p className="text-meta text-muted">
         {ACTIONS[run.action]} · {run.source === 'schedule' ? 'by the schedule' : 'by hand'} ·{' '}
         {duration(now - Date.parse(run.at))} ago ·{' '}
-        <span className={cx(run.status === 'failed' && 'text-down-text')}>{STATUSES[run.status] ?? run.status}</span>
+        <span className={cx(run.status === 'failed' && 'text-down-text')}>
+          {STATUSES[run.status] ?? run.status}
+        </span>
       </p>
       {run.error && <p className="text-meta text-down-text wrap-anywhere">{run.error}</p>}
       {run.steps.length > 0 && (
-        <ol aria-label="Recorded steps" className="mt-1 grid gap-1 rounded-control bg-inset px-3 py-2 font-mono text-meta whitespace-pre-wrap wrap-anywhere">
+        <ol
+          aria-label="Recorded steps"
+          className="mt-1 grid gap-1 rounded-control bg-inset px-3 py-2 font-mono text-meta whitespace-pre-wrap wrap-anywhere"
+        >
           {run.steps.map((step, index) => (
             <li key={index}>{step}</li>
           ))}
@@ -43,7 +48,9 @@ export function LastRun({ run, now }: { run: PowerRun; now: number }) {
 export function nextLine(next: DeviceView['scheduleNext']): string {
   if (!next) return 'Next: nothing scheduled';
   const weekday = DAYS[(new Date(`${next.date}T00:00:00Z`).getUTCDay() || 7) - 1];
-  const day = next.inDays === 0 ? 'today' : next.inDays === 1 ? 'tomorrow' : weekday;
+  let day = weekday;
+  if (next.inDays === 0) day = 'today';
+  else if (next.inDays === 1) day = 'tomorrow';
   return `Next: turn ${next.kind} ${day} at ${next.time}`;
 }
 
@@ -97,10 +104,7 @@ function Timing(props: {
 }
 
 /** Each change is saved at once. */
-export function PowerSchedule(props: {
-  device: DeviceView;
-  save: (schedule: Schedule) => Promise<unknown>;
-}) {
+export function PowerSchedule(props: { device: DeviceView; save: (schedule: Schedule) => Promise<unknown> }) {
   const { device } = props;
   const { systems } = device;
   const stored = JSON.stringify(device.schedule);

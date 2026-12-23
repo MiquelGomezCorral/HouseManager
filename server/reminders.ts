@@ -26,7 +26,10 @@ function view(reminder: Reminder, now: Date): ReminderView {
   const { reminderRuns, manualRuns } = data.journal.value;
   const latest = latestKey(reminderRuns, reminder.id);
   const runs = [latest ? reminderRuns[latest] : undefined, manualRuns[reminder.id]];
-  const last = runs.filter((run) => run !== undefined).sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+  const last = runs
+    .filter((run) => run !== undefined)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .at(-1);
   // A date that is done is not sent a second time.
   const date = latest?.slice(reminder.id.length + 1);
   const ranOn = date && isDone(reminder.id, date) ? date : undefined;

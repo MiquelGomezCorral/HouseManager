@@ -21,22 +21,24 @@ import { exact, fieldProps, type FormProps } from './fields.ts';
 
 const OS_ICONS = { linux: <LinuxLogoIcon />, windows: <WindowsLogoIcon />, macos: <AppleLogoIcon /> };
 
-export function SystemsGroup(props: FormProps & {
-  picked: (fields: string[]) => void;
-  /** undefined while it loads, null when it cannot be read. */
-  network: NetworkView | null | undefined;
-  /** The collapsed systems, by their keys. */
-  closed: string[];
-  setClosed: (closed: string[]) => void;
-  open: (key: string) => void;
-  setSystem: (index: number, change: Partial<SystemDraft>) => void;
-  /** Adds or removes systems. */
-  setSystems: (systems: SystemDraft[]) => void;
-  onReorder: (systems: SystemDraft[]) => void;
-  /** The page's form, to move the focus in it. */
-  form: RefObject<HTMLFormElement | null>;
-  formId: string;
-}) {
+export function SystemsGroup(
+  props: FormProps & {
+    picked: (fields: string[]) => void;
+    /** undefined while it loads, null when it cannot be read. */
+    network: NetworkView | null | undefined;
+    /** The collapsed systems, by their keys. */
+    closed: string[];
+    setClosed: (closed: string[]) => void;
+    open: (key: string) => void;
+    setSystem: (index: number, change: Partial<SystemDraft>) => void;
+    /** Adds or removes systems. */
+    setSystems: (systems: SystemDraft[]) => void;
+    onReorder: (systems: SystemDraft[]) => void;
+    /** The page's form, to move the focus in it. */
+    form: RefObject<HTMLFormElement | null>;
+    formId: string;
+  },
+) {
   const { draft, errors, set, picked, network, closed, setClosed, open, form, formId } = props;
   const { setSystem, setSystems, onReorder } = props;
   const added = useRef(0);
@@ -89,7 +91,10 @@ export function SystemsGroup(props: FormProps & {
               onClick={toggle}
               className="flex min-h-control max-w-full items-center gap-2 rounded-control text-body font-heavy [&_svg]:shrink-0"
             >
-              <CaretRightIcon aria-hidden className={cx('size-3.5 text-muted transition-transform', shown && 'rotate-90')} />
+              <CaretRightIcon
+                aria-hidden
+                className={cx('size-3.5 text-muted transition-transform', shown && 'rotate-90')}
+              />
               {/* Room for the longest system word, so the chip after it stays put. */}
               <span className="flex max-w-64 min-w-24 items-center gap-2">
                 <span aria-hidden className="contents [&_svg]:size-4.25">
@@ -195,12 +200,7 @@ export function SystemsGroup(props: FormProps & {
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <SortableList
-          items={draft.systems}
-          keyOf={(each) => each.key}
-          labelOf={nameOf}
-          onReorder={onReorder}
-        >
+        <SortableList items={draft.systems} keyOf={(each) => each.key} labelOf={nameOf} onReorder={onReorder}>
           {system}
         </SortableList>
         {/* In line with the boxes above it. */}

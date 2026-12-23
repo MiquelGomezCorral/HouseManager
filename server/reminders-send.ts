@@ -151,8 +151,7 @@ async function settleRuns(now: number): Promise<void> {
   // A reminder keeps its latest run however old, or an older failed "Send now" would come back
   // to the row over a later good send.
   const latest = new Set(data.config.value.reminders.map(({ id }) => latestKey(reminderRuns, id)));
-  const isOld = (key: string, run: ReminderRun) =>
-    now - Date.parse(run.at) > KEEP_RUNS_MS && !latest.has(key);
+  const isOld = (key: string, run: ReminderRun) => now - Date.parse(run.at) > KEEP_RUNS_MS && !latest.has(key);
   const stale =
     Object.entries(reminderRuns).some(([key, run]) => isOld(key, run) || cutOff(reminderOf(key), run)) ||
     Object.entries(manualRuns).some(([id, run]) => cutOff(id, run));

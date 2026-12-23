@@ -38,7 +38,7 @@ npm run build     # writes web-dist/
 npm start         # open http://localhost:8080
 ```
 
-`npm run check` runs the type check and the server tests.
+`npm run check` runs the type check, the server tests and the format check.
 
 ## Folder map
 
@@ -65,6 +65,9 @@ one of the sections in the top bar (Devices, Reminders): a folder in `web/tabs/`
 - `web/tabs/reminders/`: the Reminders tab.
 
 In imports, `@/` is the top folder of the repository.
+
+Code style: `npm run format` formats everything (Prettier), and `npm run check` refuses unformatted
+code.
 
 ## Run in Docker
 
