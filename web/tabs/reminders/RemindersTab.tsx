@@ -19,6 +19,8 @@ import { HelpDialog } from './NotionSteps.tsx';
 import { ReminderPage } from './ReminderPage.tsx';
 import { opensPage, ReminderRow, type RowNotice } from './ReminderRow.tsx';
 
+const ABOUT = 'Notion notifies you on the schedule you set.';
+
 /** The list, or the page at #/reminders/new or #/reminders/<id>. */
 export function RemindersTab({ state, unreachable, path }: TabProps) {
   if (path.length > 0 && state) {
@@ -30,12 +32,12 @@ export function RemindersTab({ state, unreachable, path }: TabProps) {
   if (!state) {
     return (
       <>
-        <PageTitle>Reminders</PageTitle>
+        <PageTitle note={ABOUT}>Reminders</PageTitle>
         {/* With no server there is nothing to wait for; the banner above says why. */}
         {!unreachable && (
           <>
             {/* The connection line's place, so the list does not jump when it comes. */}
-            <div aria-hidden className="mb-3 h-8.5 max-sm:h-20" />
+            <div aria-hidden className="mb-2 h-8.5 max-sm:h-20" />
             <ListSkeleton label="Loading reminders…" />
           </>
         )}
@@ -123,7 +125,7 @@ function Reminders({ state }: { state: AppState }) {
 
   const closeAsking = () => setAsking(undefined);
   const newButton = (
-    <Button variant="primary" icon={<PlusIcon />} href="#/reminders/new" data-primary>
+    <Button variant="primary" size="lg" icon={<PlusIcon />} href="#/reminders/new" data-primary>
       New reminder
     </Button>
   );
@@ -159,6 +161,7 @@ function Reminders({ state }: { state: AppState }) {
       }}
     >
       <PageTitle
+        note={ABOUT}
         action={notion.connected && reminders.length > 0 ? newButton : undefined}
         // The first screen shows the steps itself.
         aside={
@@ -174,7 +177,8 @@ function Reminders({ state }: { state: AppState }) {
       >
         Reminders
       </PageTitle>
-      <div className="grid gap-3">
+      {/* The gap under the connection line is the one under the legend of the Devices tab. */}
+      <div className="grid gap-2">
         {notion.connected && (
           <InfoLine
             actions={

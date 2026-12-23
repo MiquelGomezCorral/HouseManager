@@ -16,10 +16,12 @@ import { DevicePage } from './DevicePage.tsx';
 import { DeviceRow } from './DeviceRow.tsx';
 import { RemoveDevice } from './RemoveDevice.tsx';
 import { TurnOff } from './TurnOff.tsx';
-import { duration, STATES } from './words.ts';
+import { STATES } from './words.ts';
 
 const power = (id: string, action: 'wake' | 'off' | 'boot', systemId?: string) =>
   send('POST', `/api/devices/${id}/power`, { action, systemId });
+
+const ABOUT = 'See which machines are up and turn them on or off.';
 
 const dryRunBanner = (
   <Banner tone="info" className="mb-3">
@@ -101,8 +103,6 @@ function DeviceList({ state, now }: TabProps) {
   const devices = state?.devices ?? [];
   const up = devices.filter((device) => device.state === 'up').length;
   const noun = devices.length === 1 ? 'device' : 'devices';
-  const checked = Math.max(0, ...devices.map((device) => Date.parse(device.lastCheckAt ?? '') || 0));
-  const lastCheck = checked ? `Last check ${duration(now - checked)} ago` : 'Not checked yet';
   const add = (
     <Button ref={addButton} variant="primary" size="lg" icon={<PlusIcon />} href="#/devices/new" data-primary>
       Add device
@@ -114,7 +114,7 @@ function DeviceList({ state, now }: TabProps) {
       {state?.dryRun && dryRunBanner}
       {state && devices.length === 0 ? (
         <>
-          <PageTitle>Devices</PageTitle>
+          <PageTitle note={ABOUT}>Devices</PageTitle>
           <EmptyState
             icon={<PowerIcon />}
             title="No devices yet"
@@ -124,10 +124,14 @@ function DeviceList({ state, now }: TabProps) {
         </>
       ) : (
         <>
-          <PageTitle note={state ? lastCheck : 'Loading…'} action={add}>
+          <PageTitle note={ABOUT} action={add}>
             {state ? `${up} of ${devices.length} ${noun} up` : 'Devices'}
           </PageTitle>
-          <ul aria-label="States" className="mb-2 flex flex-wrap gap-x-3.5 gap-y-1 text-meta text-muted">
+          {/* As tall as the line in this place on the other tabs, so the list starts at one height. */}
+          <ul
+            aria-label="States"
+            className="mb-2 flex min-h-control flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted"
+          >
             {(Object.keys(STATES) as DeviceView['state'][]).map((status) => (
               <li key={status} className="flex items-center gap-1.5">
                 <StatusDot status={status} small />
