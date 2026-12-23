@@ -23,6 +23,7 @@ import { MenuButton } from '../../ui/MenuButton.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { StatusDot } from '../../ui/Status.tsx';
 import { useDiscard } from '../../ui/useDiscard.ts';
+import { type Power, PowerFields } from './PowerFields.tsx';
 import { KINDS } from './words.ts';
 
 type SystemDraft = {
@@ -43,11 +44,9 @@ type Draft = {
   lanIp: string;
   mac: string;
   systems: SystemDraft[];
-  on: string;
-  off: string;
   hardware: Device['hardware'];
   note: string;
-};
+} & Power;
 
 const HARDWARE = [
   ['cpu', 'CPU', '8 cores'],
@@ -56,8 +55,12 @@ const HARDWARE = [
   ['disks', 'Disks', '1 TB SSD'],
 ] as const;
 
-/** The fields of a system that only SSH uses, hidden while it is not chosen. */
+/** The fields of a system that only SSH uses, hidden while nothing uses it. */
 const SSH_PARTS = ['sshUser', 'sshPort', 'bootEntry'] as const;
+
+/** SSH turns a device off, a script is told its values, and a boot into a second system needs it. */
+const usesSsh = ({ on, off, systems }: Draft) =>
+  off !== 'none' || on === 'script' || (systems.length > 1 && on !== 'none');
 
 const blankSystem = (key: string, os: SystemDraft['os']): SystemDraft => ({
   key,
@@ -88,6 +91,8 @@ function draftOf(device: DeviceView | undefined): Draft {
     systems: systems?.length ? systems : [blankSystem('new', 'linux')],
     on: device?.power.on.method ?? 'none',
     off: device?.power.off.method ?? 'none',
+    onScript: device?.power.on.script ?? '',
+    offScript: device?.power.off.script ?? '',
     hardware: device?.hardware ?? { cpu: '', ram: '', gpu: '', disks: '' },
     note: device?.note ?? '',
   };
@@ -109,7 +114,10 @@ function inputOf(draft: Draft): DeviceInput {
       sshPort: sshPort.trim() ? Number(sshPort) : null,
       bootEntry: optional(system.bootEntry),
     })),
-    power: { on: { method: draft.on }, off: { method: draft.off } },
+    power: {
+      on: { method: draft.on, script: draft.on === 'script' ? optional(draft.onScript) : null },
+      off: { method: draft.off, script: draft.off === 'script' ? optional(draft.offScript) : null },
+    },
     hardware: draft.hardware,
     note: draft.note,
   };
@@ -152,9 +160,10 @@ export function DeviceForm(props: {
   device?: DeviceView;
   save: (input: DeviceInput) => Promise<unknown>;
   loadNetwork: () => Promise<NetworkView>;
+  loadScripts: () => Promise<string[]>;
   onClose: () => void;
 }) {
-  const { device, loadNetwork } = props;
+  const { device, loadNetwork, loadScripts } = props;
   const [draft, setDraft] = useState(() => draftOf(device));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [refusal, setRefusal] = useState<string>();
@@ -178,9 +187,22 @@ export function DeviceForm(props: {
     };
   }, [loadNetwork]);
 
+  /** undefined while it loads, null when it cannot be read. */
+  const [scripts, setScripts] = useState<string[] | null>();
+  useEffect(() => {
+    let stale = false;
+    loadScripts().then(
+      (found) => !stale && setScripts(found),
+      () => !stale && setScripts(null),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [loadScripts]);
+
   const count = draft.systems.length;
   const first = draft.systems[0];
-  const ssh = draft.off === 'ssh';
+  const ssh = usesSsh(draft);
   const set = (change: Partial<Draft>) => setDraft((before) => ({ ...before, ...change }));
   const setSystem = (index: number, change: Partial<SystemDraft>) =>
     setDraft((before) => ({
@@ -192,11 +214,13 @@ export function DeviceForm(props: {
    * Leaving SSH hides its fields: a value there that fails its rule would block the save unseen.
    * It goes back to the stored one, or to blank when there is none or that one fails too.
    */
-  function changeOff(off: string) {
-    if (off === 'ssh') return set({ off });
+  function changePower(change: Partial<Power>) {
+    const next = { ...draft, ...change };
+    setErrors({});
+    if (usesSsh(next)) return set(change);
     /** Each failing value is replaced by the one `from` has for that system, or by blank. */
     const mend = (systems: SystemDraft[], from: SystemDraft[]) => {
-      const problems = deviceProblems(inputOf({ ...draft, off, systems }), device?.isHost);
+      const problems = deviceProblems(inputOf({ ...next, systems }), device?.isHost);
       const bad = new Set(problems.map((problem) => problem.field));
       return systems.map((system, index) => {
         const next = { ...system };
@@ -207,7 +231,7 @@ export function DeviceForm(props: {
         return next;
       });
     };
-    set({ off, systems: mend(mend(draft.systems, draftOf(device).systems), []) });
+    set({ ...change, systems: mend(mend(draft.systems, draftOf(device).systems), []) });
   }
 
   /** What a picked value changes; a pick is typing, too. */
@@ -239,7 +263,7 @@ export function DeviceForm(props: {
     if (saving) return;
     if (discard.asking) discard.edited();
     const input = inputOf(draft);
-    const problems = deviceProblems(input, device?.isHost);
+    const problems = deviceProblems(input, device?.isHost, scripts ?? undefined);
     if (problems.length > 0) return show(problems);
 
     setSaving(true);
@@ -349,7 +373,7 @@ export function DeviceForm(props: {
               {...exact}
               {...field(at(FIELD.sshUser), each.sshUser, (value) => setSystem(index, { sshUser: value }))}
               label={FIELD.sshUser}
-              tag={count > 1 ? 'needed on one system' : 'required'}
+              tag={draft.off !== 'ssh' ? 'optional' : count > 1 ? 'needed on one system' : 'required'}
               placeholder="me"
             />
             <TextField
@@ -457,35 +481,12 @@ export function DeviceForm(props: {
         </FormGroup>
 
         <FormGroup legend="Power">
-          {/* The host is never turned on from here, so its stored method stays as it is (P33). */}
-          {!device?.isHost && (
-            <SelectField
-              {...field(FIELD.on, draft.on, (on) => {
-                set({ on });
-                setErrors({});
-              })}
-              label={FIELD.on}
-              placeholder="Choose…"
-              options={[
-                { value: 'none', label: 'Nothing' },
-                { value: 'wol', label: 'Wake-on-LAN packet' },
-                // Only a settings file can hold it for now.
-                ...(draft.on === 'script' ? [{ value: 'script', label: 'Script' }] : []),
-              ]}
-            />
-          )}
-          <SelectField
-            {...field(FIELD.off, draft.off, (off) => {
-              changeOff(off);
-              setErrors({});
-            })}
-            label={FIELD.off}
-            placeholder="Choose…"
-            options={[
-              { value: 'none', label: 'Nothing' },
-              { value: 'ssh', label: 'Shutdown over SSH' },
-              ...(draft.off === 'script' ? [{ value: 'script', label: 'Script' }] : []),
-            ]}
+          <PowerFields
+            host={!!device?.isHost}
+            value={draft}
+            scripts={scripts}
+            errors={errors}
+            onChange={changePower}
           />
         </FormGroup>
 

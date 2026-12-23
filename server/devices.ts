@@ -1,5 +1,6 @@
 // The devices feature: its routes, jobs and part of GET /api/state.
 import {
+  addressesOf,
   type Device,
   type DeviceHistoryView,
   type DeviceInput,
@@ -17,8 +18,10 @@ import { HttpError, type Route } from './http.ts';
 import type { Job } from './jobs.ts';
 import { readNetwork } from './network.ts';
 import { ping } from './ping.ts';
+import { isBusy, lastRun, listScripts, power, readRequest, recoverRuns } from './power.ts';
+import { nextPowerTime, runSchedules, saveSchedule } from './schedule.ts';
 import { data } from './store.ts';
-import { isHostName, isRecord, isString, newId } from './validate.ts';
+import { isRecord, isString, newId } from './validate.ts';
 import { createWatch, readSlots, writeSlot } from './watch.ts';
 
 /** Ids of the devices that are the machine this server runs on, as last looked up. */
@@ -51,10 +54,6 @@ function routesOf(device: Device) {
   }));
   return lanIp ? [...named, { key: 'lan', label: 'LAN', address: lanIp }] : named;
 }
-
-/** The addresses of a stored or a sent device that can be looked up: systems, then the LAN IP. */
-const addressesOf = ({ systems, lanIp }: Pick<DeviceInput, 'systems' | 'lanIp'>) =>
-  [...systems.map((system) => system.address), lanIp].filter(isHostName);
 
 async function detectHost(id: string) {
   const device = find(id);
@@ -114,9 +113,9 @@ function view(device: Device): DeviceView {
     // The host can only be turned off, whatever the settings file says (P33).
     canWake: !isHost && device.power.on.method !== 'none',
     canOff: device.power.off.method !== 'none',
-    busy: false,
-    lastPower: null,
-    scheduleNext: null,
+    busy: isBusy(device.id),
+    lastPower: lastRun(device.id),
+    scheduleNext: isHost ? null : nextPowerTime(device, new Date()),
   };
 }
 
@@ -161,8 +160,14 @@ function readInput(body: unknown): DeviceInput {
       };
     }),
     power: {
-      on: { method: text(record(power.on).method, FIELD.on) },
-      off: { method: text(record(power.off).method, FIELD.off) },
+      on: {
+        method: text(record(power.on).method, FIELD.on),
+        script: optional(record(power.on).script, FIELD.onScript),
+      },
+      off: {
+        method: text(record(power.off).method, FIELD.off),
+        script: optional(record(power.off).script, FIELD.offScript),
+      },
     },
     hardware: {
       cpu: text(hardware.cpu, 'CPU'),
@@ -179,7 +184,7 @@ const noSchedule = (): Device['schedule'] => ({
   off: { enabled: false, time: '23:00', days: [] },
 });
 
-/** A checked input as a device. Ids, the schedule and script names stay as they were. */
+/** A checked input as a device. Ids and the schedule stay as they were. */
 function build(input: DeviceInput, previous: Device | undefined): Device {
   const kept = new Set(previous?.systems.map((system) => system.id));
   const systems = input.systems.map((system) => ({
@@ -202,16 +207,7 @@ function build(input: DeviceInput, previous: Device | undefined): Device {
     lanIp: input.lanIp,
     mac: input.mac,
     systems,
-    power: {
-      on: {
-        method: input.power.on.method as Device['power']['on']['method'],
-        script: previous?.power.on.script ?? null,
-      },
-      off: {
-        method: input.power.off.method as Device['power']['off']['method'],
-        script: previous?.power.off.script ?? null,
-      },
-    },
+    power: input.power as Device['power'],
     hardware: input.hardware,
     note: input.note,
     // A schedule for a system that was removed falls back to none.
@@ -231,7 +227,7 @@ async function save(id: string | undefined, body: unknown) {
     stored !== undefined &&
     hosts.has(stored.id) &&
     (addressesOf(stored).join() === addresses.join() || (await isThisHost(addresses)));
-  const [problem] = deviceProblems(input, isHost);
+  const [problem] = deviceProblems(input, isHost, await listScripts());
   if (problem) throw new HttpError(400, 'bad_field', `${problem.field}: ${problem.message}`);
 
   let saved = '';
@@ -279,13 +275,32 @@ function history(id: string): DeviceHistoryView {
   };
 }
 
+/** A button press. Refused before anything runs, or recorded stage by stage in the journal. */
+function press(id: string, body: unknown) {
+  const device = find(id);
+  if (!device) throw gone();
+  return power(device, readRequest(body), 'manual', () => watch.expectStart(id), hosts.has(id));
+}
+
 export const routes: Route[] = [
   { method: 'POST', path: '/api/devices', handle: ({ body }) => save(undefined, body) },
   { method: 'PUT', path: '/api/devices/:id', handle: ({ params, body }) => save(params.id, body) },
   { method: 'DELETE', path: '/api/devices/:id', handle: ({ params }) => remove(params.id) },
   { method: 'GET', path: '/api/devices/:id/history', handle: ({ params }) => history(params.id) },
+  { method: 'POST', path: '/api/devices/:id/power', handle: ({ params, body }) => press(params.id, body) },
+  {
+    method: 'PUT',
+    path: '/api/devices/:id/schedule',
+    handle: ({ params, body }) => saveSchedule(params.id, body),
+  },
+  { method: 'GET', path: '/api/power-scripts', handle: async () => ({ scripts: await listScripts() }) },
   { method: 'GET', path: '/api/network', handle: () => readNetwork() },
 ];
-export const jobs: Job[] = [{ name: 'watch', run: apply }];
+export const jobs: Job[] = [
+  { name: 'watch', run: apply },
+  // Before the first request can start an action: one left "running" is from before a restart.
+  { name: 'power-recovery', run: recoverRuns },
+  { name: 'power-schedule', run: () => runSchedules(hosts, (id) => watch.expectStart(id)) },
+];
 
 export const state = (): DevicesState => ({ devices: data.config.value.devices.map(view) });

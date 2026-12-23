@@ -130,9 +130,9 @@ export function Controls() {
             <EyeIcon aria-hidden />
             Watch only
           </Tooltip>
-          <Tooltip disabledButton text="Power control is not available yet.">
+          <Tooltip disabledButton text="It is on, and it has no turn-off method.">
             <PowerIcon aria-hidden />
-            Turn off
+            Turn on
           </Tooltip>
         </Line>
         <ul className="max-w-88">

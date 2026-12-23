@@ -9,6 +9,8 @@ WORKDIR /app
 COPY package.json ./
 COPY server ./server
 COPY web-dist ./web-dist
+# The scripts a device can be turned on or off with. The app only reads them.
+COPY power-scripts ./power-scripts
 
 ENV HM_DATA_DIR=/data TZ=Europe/Madrid
 RUN mkdir /data && chown node:node /data

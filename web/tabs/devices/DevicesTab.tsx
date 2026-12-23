@@ -4,6 +4,7 @@ import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import type { DeviceHistoryView, DeviceView, NetworkView } from '../../../server/devices-types.ts';
 import { read, send } from '../../api.ts';
 import type { TabProps } from '../../app/tabs.ts';
+import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { EmptyState } from '../../ui/EmptyState.tsx';
 import { List, ListSkeleton } from '../../ui/List.tsx';
@@ -12,9 +13,13 @@ import { StatusDot } from '../../ui/Status.tsx';
 import { DeviceForm } from './DeviceForm.tsx';
 import { DeviceRow } from './DeviceRow.tsx';
 import { RemoveDevice } from './RemoveDevice.tsx';
+import { TurnOff } from './TurnOff.tsx';
 import { duration, STATES } from './words.ts';
 
 const loadNetwork = () => read<NetworkView>('/api/network');
+const loadScripts = async () => (await read<{ scripts: string[] }>('/api/power-scripts')).scripts;
+const power = (id: string, action: 'wake' | 'off' | 'boot', systemId?: string) =>
+  send('POST', `/api/devices/${id}/power`, { action, systemId });
 
 /**
  * The history of an open row, read when it opens and again with each answer of the server,
@@ -52,6 +57,7 @@ export function DevicesTab({ state, now }: TabProps) {
   // The device as it was when its dialog opened, so a poll never overwrites what is typed.
   const [form, setForm] = useState<{ device?: DeviceView } | null>(null);
   const [removing, setRemoving] = useState<DeviceView | null>(null);
+  const [turningOff, setTurningOff] = useState<DeviceView | null>(null);
   /**
    * Set when a dialog may leave the focus on the page body; `done` turns true once the state shows
    * what it did. The empty page and the list each have their own "Add device" button, so the browser
@@ -96,6 +102,11 @@ export function DevicesTab({ state, now }: TabProps) {
 
   return (
     <>
+      {state?.dryRun && (
+        <Banner tone="info" className="mb-3">
+          Power is in dry run: nothing is sent.
+        </Banner>
+      )}
       {state && devices.length === 0 ? (
         <>
           <PageTitle>Devices</PageTitle>
@@ -128,6 +139,9 @@ export function DevicesTab({ state, now }: TabProps) {
                   now={now}
                   onEdit={() => setForm({ device })}
                   onRemove={() => setRemoving(device)}
+                  onTurnOn={(action, systemId) => power(device.id, action, systemId)}
+                  onTurnOff={() => setTurningOff(device)}
+                  saveSchedule={(schedule) => send('PUT', `/api/devices/${device.id}/schedule`, schedule)}
                 />
               ))}
             </List>
@@ -146,7 +160,15 @@ export function DevicesTab({ state, now }: TabProps) {
             settled.current = { done: (devices) => devices.some((device) => device.id === id) };
           }}
           loadNetwork={loadNetwork}
+          loadScripts={loadScripts}
           onClose={() => setForm(null)}
+        />
+      )}
+      {turningOff && (
+        <TurnOff
+          device={turningOff}
+          turnOff={() => power(turningOff.id, 'off')}
+          onClose={() => setTurningOff(null)}
         />
       )}
       {removing && (

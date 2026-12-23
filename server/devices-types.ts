@@ -11,6 +11,7 @@ import {
   isPort,
   isRecord,
   isRecordOf,
+  isScriptName,
   isSshUser,
   isString,
   isTime,
@@ -62,6 +63,19 @@ export type Device = {
   };
 };
 
+/** The addresses of a stored or a sent device that can be looked up: systems, then the LAN IP. */
+export const addressesOf = ({ systems, lanIp }: { systems: { address: string }[]; lanIp: string | null }) =>
+  [...systems.map((system) => system.address), lanIp].filter(isHostName);
+
+/**
+ * The other systems a device can be turned on into: they need a boot entry, and the default
+ * system, which starts first, an SSH user (P33).
+ */
+export function bootTargets({ systems }: { systems: System[] }): System[] {
+  const [first, ...others] = systems;
+  return first?.sshUser ? others.filter((system) => system.bootEntry !== null) : [];
+}
+
 export type PowerRun = {
   deviceId: string;
   action: (typeof ACTIONS)[number];
@@ -87,7 +101,8 @@ export type DeviceView = Device & {
   canOff: boolean;
   busy: boolean;
   lastPower: PowerRun | null;
-  scheduleNext: string | null;
+  /** The next power time, in the server's time zone. */
+  scheduleNext: { kind: 'on' | 'off'; date: string; time: string; inDays: number } | null;
 };
 
 export type DevicesState = { devices: DeviceView[] };
@@ -119,7 +134,10 @@ export type SystemInput = Omit<System, 'id' | 'os'> & { id?: string; os: string 
 export type DeviceInput = Pick<Device, 'name' | 'lanIp' | 'mac' | 'hardware' | 'note'> & {
   kind: string;
   systems: SystemInput[];
-  power: { on: { method: string }; off: { method: string } };
+  power: {
+    on: { method: string; script: string | null };
+    off: { method: string; script: string | null };
+  };
 };
 
 /** What each field is called in a refusal ("LAN IP: …"), so the form can show it there. */
@@ -135,6 +153,8 @@ export const FIELD = {
   bootEntry: 'Boot entry',
   on: 'Turn on with',
   off: 'Turn off with',
+  onScript: 'Turn-on script',
+  offScript: 'Turn-off script',
 } as const;
 
 /** A field of one system, numbered only when the device has several. */
@@ -144,8 +164,13 @@ export const systemField = (field: string, index: number, count: number): string
 /**
  * Everything wrong with a device about to be saved. The form and the server both ask this.
  * The host's turn-on method is kept but never used, and hidden, so it is not checked (P33).
+ * A chosen script must be one of `scripts`, the folder's list, where that list is known.
  */
-export function deviceProblems(input: DeviceInput, isHost = false): { field: string; message: string }[] {
+export function deviceProblems(
+  input: DeviceInput,
+  isHost = false,
+  scripts?: string[],
+): { field: string; message: string }[] {
   const problems: { field: string; message: string }[] = [];
   const need = (ok: boolean, field: string, message: string) => {
     if (!ok) problems.push({ field, message });
@@ -194,8 +219,10 @@ export function deviceProblems(input: DeviceInput, isHost = false): { field: str
   );
   need(isOneOf(on.method, ON_METHODS), FIELD.on, 'Choose how to turn it on.');
   need(isOneOf(off.method, OFF_METHODS), FIELD.off, 'Choose how to turn it off.');
-  need(isHost || on.method !== 'script', FIELD.on, 'Scripts are not available yet.');
-  need(off.method !== 'script', FIELD.off, 'Scripts are not available yet.');
+  const listed = (name: string | null) => isScriptName(name) && (scripts?.includes(name) ?? true);
+  const pick = 'Choose a script from the power-scripts folder.';
+  need(isHost || on.method !== 'script' || listed(on.script), FIELD.onScript, pick);
+  need(off.method !== 'script' || listed(off.script), FIELD.offScript, pick);
   need(isHost || on.method !== 'wol' || input.mac !== null, FIELD.mac, 'Needed for the Wake-on-LAN packet.');
   need(
     off.method !== 'ssh' || input.systems.some((system) => system.sshUser !== null),

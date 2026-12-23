@@ -3,7 +3,8 @@
 A small web app to manage the devices of a house: see which computers and servers are up,
 turn them on and off, and send reminders through Notion.
 
-Reminders work, and the Devices tab checks which devices are up. Nothing is switched yet.
+Reminders work, and the Devices tab checks which devices are up and turns them on and off, by
+hand or on a schedule. Power starts in dry run: nothing is sent until you switch that off.
 
 **There is no login.** Run it only on a home network or a tailnet, and never expose it to
 the internet (no port forwarding, no public proxy, no Tailscale Funnel).
@@ -45,6 +46,21 @@ It also mounts `/var/run/tailscale` read-only, so that "Pick from the network" c
 machines of the tailnet. Without Tailscale that list is unavailable and names are typed.
 After Tailscale restarts, restart the app (`docker compose restart`), or the list stays unavailable.
 
+To turn devices off over SSH, set `HM_SSH_KEY` in `.env` to a private key on the host that user
+1000 can read and that has no passphrase, for example `HM_SSH_KEY=/home/me/.ssh/id_rsa`.
+
+## Power
+
+Each device has its own way to be turned on and off, chosen in its form:
+
+- **Wake-on-LAN packet:** needs the MAC address, and Wake-on-LAN enabled on the device.
+- **Shutdown over SSH:** the app's public key on the device, and on Linux `sudo` without a
+  password for `poweroff`. Booting into a second system also needs it for `grub-reboot` and
+  `reboot`.
+- **Script:** a file from [`power-scripts/`](power-scripts/README.md), which says how to add one.
+
+The host, the machine the app runs on, can only be turned off.
+
 ## Settings
 
 | Variable | Default | What it does |
@@ -52,16 +68,18 @@ After Tailscale restarts, restart the app (`docker compose restart`), or the lis
 | `HM_PORT` | `8080` | Port the app listens on. |
 | `HM_DATA_DIR` | `./data` | Folder for the data files. With Docker, the folder on the host that is mounted into the container; write it as a path (`./scratch`, not `scratch`). |
 | `HM_ALLOWED_HOSTS` | empty | Other host names the app answers to, separated by commas. IP addresses, `localhost` and the machine's host name always work. |
-| `HM_POWER_DRY_RUN` | on | Power actions send nothing unless this is exactly `0`. No power action exists yet. |
+| `HM_POWER_DRY_RUN` | on | Power actions send nothing unless this is exactly `0`. |
+| `HM_SSH_KEY` | `/home/node/.ssh/id_rsa` | Private key for SSH. With Docker, the file on the host that is mounted there; unset, an empty one. |
+| `HM_SCRIPTS_DIR` | `./power-scripts` | Folder of the power scripts. The Docker image carries its own copy. |
 | `HM_TAILSCALE_SOCKET` | `/var/run/tailscale/tailscaled.sock` | Tailscale's socket, read for "Pick from the network". |
 | `HM_WATCH_ROUND_S` | `60` | Seconds between two checks of a device. |
 | `HM_WATCH_RETRY_S` | `5` | Seconds between the three tries of a check. |
 | `HM_WATCH_DOWN_S` | `1800` | Seconds between two checks of a device that is down. |
+| `HM_START_WINDOW_S` | `300` | Seconds a woken device shows as starting, and a boot into another system waits for it. |
 | `TZ` | the machine's | Time zone of every schedule. Docker always uses `Europe/Madrid`, set in the `Dockerfile`. |
 | `HM_LINE_TTL_S` | `86400` | Seconds a reminder's line stays on the Notion page before the app removes it. |
 
-The three `HM_WATCH_` values are there to speed up tests. `HM_START_WINDOW_S` is a timing value
-for tests too: the app prints it at start and does not use it yet.
+The three `HM_WATCH_` values and `HM_START_WINDOW_S` are there to speed up tests.
 
 [`data/config.example.json`](data/config.example.json) shows the shape of `config.json`.
 

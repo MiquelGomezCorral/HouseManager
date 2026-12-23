@@ -1,5 +1,5 @@
 // How the devices tab puts stored values and times into words.
-import { type Device, type DeviceView, systemName } from '../../../server/devices-types.ts';
+import { type Device, type DeviceView, type PowerRun, systemName } from '../../../server/devices-types.ts';
 
 export const KINDS: Record<Device['kind'], { label: string; noun: string }> = {
   pc: { label: 'PC', noun: 'PC' },
@@ -47,27 +47,12 @@ export function describe(device: DeviceView, now: number): string {
   return state ? `${sentence} · ${state}` : sentence;
 }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-function days(chosen: number[]): string {
-  const sorted = [...chosen].sort();
-  if (sorted.length === 7) return 'every day';
-  if (sorted.join() === '1,2,3,4,5') return 'Mon to Fri';
-  return sorted.map((day) => DAYS[day - 1]).join(', ');
-}
-
-/** The stored schedule in one line. */
-export function scheduleLine({ schedule, systems }: DeviceView): string {
-  const { on, off } = schedule;
-  const system = systems.length > 1 ? systems.find((each) => each.id === on.systemId) : undefined;
-  const parts = [
-    on.enabled &&
-      on.days.length > 0 &&
-      `Turn on at ${on.time}, ${days(on.days)}${system ? `, into ${systemName(system, systems)}` : ''}.`,
-    off.enabled && off.days.length > 0 && `Turn off at ${off.time}, ${days(off.days)}.`,
-  ].filter(Boolean);
-  return parts.join(' ') || 'No times are set.';
-}
+/** What a recorded power action did. */
+export const ACTIONS: Record<PowerRun['action'], string> = {
+  wake: 'Turn on',
+  off: 'Turn off',
+  boot: 'Turn on into another system',
+};
 
 /** An outage's length in full, without an empty part: "48 min", "24 h", "11 h 48 min". */
 const minutes = (count: number) =>

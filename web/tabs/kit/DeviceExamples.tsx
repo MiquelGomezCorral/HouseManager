@@ -8,6 +8,7 @@ import { PageTitle } from '../../ui/PageTitle.tsx';
 import { DeviceForm } from '../devices/DeviceForm.tsx';
 import { DeviceRow } from '../devices/DeviceRow.tsx';
 import { RemoveDevice } from '../devices/RemoveDevice.tsx';
+import { TurnOff } from '../devices/TurnOff.tsx';
 import { Demo, Line } from './Demo.tsx';
 
 const NOW = Date.parse('2026-01-15T14:10:00Z');
@@ -77,6 +78,16 @@ const DEVICES = [
       off: { enabled: true, time: '23:30', days: [1, 2, 3, 4, 5, 6, 7] },
     },
     runningSystemId: 's_a',
+    scheduleNext: { kind: 'off', date: '2026-01-15', time: '23:30', inDays: 0 },
+    lastPower: {
+      deviceId: 'd_1',
+      action: 'wake',
+      source: 'schedule',
+      at: ago(22_200),
+      status: 'dry-run',
+      steps: ['Wake-on-LAN: 3 packets for 02:00:00:00:00:01 to 255.255.255.255, UDP port 9'],
+      error: null,
+    },
     routes: [
       route('s_a', 'Ubuntu', 'tower-linux', 'ok', 12),
       route('s_b', 'Windows', 'tower-win', 'failed'),
@@ -88,6 +99,15 @@ const DEVICES = [
     name: 'pantry-pi',
     kind: 'pi',
     isHost: true,
+    lastPower: {
+      deviceId: 'd_2',
+      action: 'off',
+      source: 'manual',
+      at: ago(7200),
+      status: 'interrupted',
+      steps: ['ssh -p 22 me@pantry-pi "sudo poweroff"'],
+      error: 'The app stopped while this ran.',
+    },
     routes: [route('s_a', 'Tailscale', 'pantry-pi', 'ok', 12), route('lan', 'LAN', '192.0.2.11', 'ok', 12)],
   }),
   example({
@@ -116,6 +136,15 @@ const DEVICES = [
     kind: 'server',
     state: 'down',
     power: wol,
+    lastPower: {
+      deviceId: 'd_5',
+      action: 'off',
+      source: 'manual',
+      at: ago(600),
+      status: 'failed',
+      steps: ['ssh -p 22 me@loft-server "sudo poweroff"', 'Permission denied (publickey).'],
+      error: 'SSH failed (exit 255). Permission denied (publickey).',
+    },
     routes: [
       route('s_a', 'Tailscale', 'loft-server', 'failed', 300),
       route('lan', 'LAN', '192.0.2.13', 'failed', 300),
@@ -180,7 +209,9 @@ const refuse = async () => {
   throw new Error('The server could not save: the data folder is read-only.');
 };
 
-function Row({ device, ...props }: Pick<ComponentProps<typeof DeviceRow>, 'device' | 'onEdit' | 'onRemove'>) {
+type RowProps = Pick<ComponentProps<typeof DeviceRow>, 'device' | 'onEdit' | 'onRemove' | 'onTurnOff'>;
+
+function Row({ device, ...props }: RowProps) {
   const [open, setOpen] = useState(device.id === 'd_1');
   return (
     <DeviceRow
@@ -190,15 +221,19 @@ function Row({ device, ...props }: Pick<ComponentProps<typeof DeviceRow>, 'devic
       {...historyOf(device)}
       open={open}
       onToggle={() => setOpen(!open)}
+      onTurnOn={refuse}
+      saveSchedule={wait}
     />
   );
 }
 
 type Form = Pick<ComponentProps<typeof DeviceForm>, 'device' | 'save' | 'loadNetwork'>;
+const loadScripts = async () => ['example-wake-on-lan.mjs'];
 
 export function DeviceExamples() {
   const [form, setForm] = useState<Form | null>(null);
   const [removing, setRemoving] = useState<string>();
+  const [turningOff, setTurningOff] = useState<DeviceView>();
   return (
     <>
       <Demo title="Page title with a note and an action">
@@ -222,6 +257,7 @@ export function DeviceExamples() {
               device={device}
               onEdit={() => setForm({ device, save: wait, loadNetwork })}
               onRemove={() => setRemoving(device.name)}
+              onTurnOff={() => setTurningOff(device)}
             />
           ))}
         </List>
@@ -241,7 +277,8 @@ export function DeviceExamples() {
           </Button>
         </Line>
       </Demo>
-      {form && <DeviceForm {...form} onClose={() => setForm(null)} />}
+      {form && <DeviceForm {...form} loadScripts={loadScripts} onClose={() => setForm(null)} />}
+      {turningOff && <TurnOff device={turningOff} turnOff={refuse} onClose={() => setTurningOff(undefined)} />}
       {removing && <RemoveDevice name={removing} remove={wait} onClose={() => setRemoving(undefined)} />}
     </>
   );

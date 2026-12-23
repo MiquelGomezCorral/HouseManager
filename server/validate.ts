@@ -70,3 +70,7 @@ export const isPort = (value: unknown): value is number =>
 
 export const isBootEntry = (value: unknown): value is string =>
   isString(value) && /^[A-Za-z0-9._:-]{1,80}$/.test(value);
+
+/** A file name the power-scripts folder may offer (P34): no path, so it stays in the folder. */
+export const isScriptName = (value: unknown): value is string =>
+  isString(value) && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.(mjs|sh)$/.test(value);

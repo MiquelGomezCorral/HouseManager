@@ -3,7 +3,7 @@ import { cx } from './cx.ts';
 import { FieldNote } from './Field.tsx';
 import { segment, segmentGroup } from './Segmented.tsx';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** Any set of weekdays, 1 (Monday) to 7: native checkboxes. */
 export function WeekdayPicker(props: {

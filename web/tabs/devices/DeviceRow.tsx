@@ -1,27 +1,26 @@
 // One device: its row (P29) and what the row opens (P30).
-import { CircleNotchIcon } from '@phosphor-icons/react/CircleNotch';
 import { CpuIcon } from '@phosphor-icons/react/Cpu';
 import { DesktopTowerIcon } from '@phosphor-icons/react/DesktopTower';
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
-import { EyeIcon } from '@phosphor-icons/react/Eye';
 import { HardDriveIcon } from '@phosphor-icons/react/HardDrive';
 import { HardDrivesIcon } from '@phosphor-icons/react/HardDrives';
 import { HouseIcon } from '@phosphor-icons/react/House';
 import { LaptopIcon } from '@phosphor-icons/react/Laptop';
 import { PencilSimpleIcon } from '@phosphor-icons/react/PencilSimple';
-import { PowerIcon } from '@phosphor-icons/react/Power';
 import { TrashIcon } from '@phosphor-icons/react/Trash';
-import { useId } from 'react';
-import { type DeviceHistoryView, type DeviceView, OS } from '../../../server/devices-types.ts';
+import { useId, useState } from 'react';
+import { type Device, type DeviceHistoryView, type DeviceView, OS } from '../../../server/devices-types.ts';
+import { Banner } from '../../ui/Banner.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { cx } from '../../ui/cx.ts';
 import { ListRow, RowToggle } from '../../ui/List.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { IconTile, StatusLine } from '../../ui/Status.tsx';
-import { Tooltip } from '../../ui/Tooltip.tsx';
+import { PowerControl } from './PowerControl.tsx';
+import { LastRun, PowerSchedule } from './PowerSchedule.tsx';
 import { RouteChart } from './RouteChart.tsx';
-import { describe, duration, scheduleLine, STATES } from './words.ts';
+import { ACTIONS, describe, duration, STATES } from './words.ts';
 
 const ICONS = {
   pc: DesktopTowerIcon,
@@ -50,41 +49,6 @@ function RouteLines({ device, now }: { device: DeviceView; now: number }) {
       ))}
       {!device.lanIp && <StatusLine state="off" name="LAN" value="" result="not configured" />}
     </ul>
-  );
-}
-
-/** The power control. Turning devices on and off comes later, so the button only explains. */
-function Power({ device }: { device: DeviceView }) {
-  if (!device.canWake && !device.canOff) {
-    return (
-      <Tooltip
-        label={`Watch only: ${device.name}`}
-        text={
-          device.isHost
-            ? 'This is the host, and it has no turn-off method.'
-            : 'This device has no turn-on and no turn-off method.'
-        }
-      >
-        <EyeIcon aria-hidden />
-        Watch only
-      </Tooltip>
-    );
-  }
-  if (device.state === 'starting') {
-    return (
-      <Tooltip disabledButton label={`Starting ${device.name}`} text="Waiting for it to answer.">
-        <CircleNotchIcon aria-hidden className="animate-spin" />
-        Starting…
-      </Tooltip>
-    );
-  }
-  // Without a sign that it runs, offer to turn it on: that is the harmless one of the two.
-  const word = device.canOff && (device.state === 'up' || !device.canWake) ? 'Turn off' : 'Turn on';
-  return (
-    <Tooltip disabledButton label={`${word} ${device.name}`} text="Power control is not available yet.">
-      <PowerIcon aria-hidden />
-      {word}
-    </Tooltip>
   );
 }
 
@@ -133,10 +97,38 @@ export function DeviceRow(props: {
   onToggle: () => void;
   onEdit: () => void;
   onRemove: () => void;
+  onTurnOn: (action: 'wake' | 'boot', systemId?: string) => Promise<unknown>;
+  /** Opens the question before a turn-off. */
+  onTurnOff: () => void;
+  saveSchedule: (schedule: Device['schedule']) => Promise<unknown>;
 }) {
   const { device, now, history } = props;
   const panel = useId();
   const Icon = ICONS[device.kind];
+  const [sending, setSending] = useState(false);
+  /** Why the server refused the last press. */
+  const [refused, setRefused] = useState<string>();
+  const [dismissed, setDismissed] = useState<string>();
+
+  const last = device.lastPower;
+  // A failure of today stays in sight until it is dismissed or another action runs.
+  const failed =
+    last?.status === 'failed' && last.at !== dismissed && now - Date.parse(last.at) < 86_400_000
+      ? `${ACTIONS[last.action]} failed: ${last.error}`
+      : undefined;
+  const warning = refused ?? failed;
+
+  async function turnOn(action: 'wake' | 'boot', systemId?: string) {
+    setSending(true);
+    setRefused(undefined);
+    try {
+      await props.onTurnOn(action, systemId);
+    } catch (error) {
+      setRefused(`Turn on failed: ${(error as Error).message}`);
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     <ListRow
@@ -153,8 +145,26 @@ export function DeviceRow(props: {
       chip={device.isHost && <Chip icon={<HouseIcon aria-hidden weight="fill" />}>This host</Chip>}
       description={describe(device, now)}
       detail={<RouteLines device={device} now={now} />}
-      action={<Power device={device} />}
+      action={
+        <PowerControl device={device} sending={sending} onTurnOn={turnOn} onTurnOff={props.onTurnOff} />
+      }
     >
+      {warning && (
+        <div className="px-3.5 pb-2.5">
+          <Banner
+            action={{
+              label: 'Dismiss',
+              name: `Dismiss the warning of ${device.name}`,
+              onClick: () => {
+                setRefused(undefined);
+                setDismissed(last?.at);
+              },
+            }}
+          >
+            {warning}
+          </Banner>
+        </div>
+      )}
       <div id={panel} hidden={!props.open} className="border-t border-border px-3.5 py-3">
         {props.open && (
           <RouteChart
@@ -169,10 +179,15 @@ export function DeviceRow(props: {
           />
         )}
         <div className="mt-3">
-          {!device.isHost && (
-            <Section title="Power schedule">
-              <p className="text-small">{scheduleLine(device)}</p>
-            </Section>
+          {!device.isHost ? (
+            <PowerSchedule device={device} now={now} save={props.saveSchedule} />
+          ) : (
+            // The host has no schedule, so what its turn-off did is shown on its own.
+            last && (
+              <Section title="Last power action">
+                <LastRun run={last} now={now} />
+              </Section>
+            )
           )}
           <Section title="Hardware">
             <Facts device={device} />

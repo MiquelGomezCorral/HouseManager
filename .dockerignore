@@ -1,5 +1,6 @@
-# The image takes these three and nothing else.
+# The image takes these four and nothing else.
 *
 !package.json
 !server
 !web-dist
+!power-scripts
