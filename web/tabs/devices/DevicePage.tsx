@@ -21,6 +21,7 @@ import {
   inputOf,
   mendedSystems,
   nameOf,
+  type Power,
   type SystemDraft,
   usesSsh,
 } from '@/web/tabs/devices/page/draft.ts';
@@ -28,7 +29,6 @@ import { MoreGroup } from '@/web/tabs/devices/page/MoreGroup.tsx';
 import { NetworkGroup } from '@/web/tabs/devices/page/NetworkGroup.tsx';
 import { PowerGroup } from '@/web/tabs/devices/page/PowerGroup.tsx';
 import { SystemsGroup } from '@/web/tabs/devices/page/SystemsGroup.tsx';
-import type { Power } from './PowerFields.tsx';
 import { RemoveDevice } from './RemoveDevice.tsx';
 
 const loadNetwork = () => read<NetworkView>('/api/network');

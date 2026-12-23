@@ -3,28 +3,14 @@ import { type ReactNode, useId } from 'react';
 import {
   type DeviceHistoryView,
   type DeviceView,
-  type RouteStatus,
+  type PowerRun,
   type SystemState,
   systemName,
 } from '@/server/devices-types.ts';
 import { type Status, StatusDot } from '@/web/components/Status.tsx';
 import { cx } from '@/web/functions/cx.ts';
-import { LastRun, nextLine } from './PowerSchedule.tsx';
 import { RouteChart } from './RouteChart.tsx';
-import { connections, duration, mergeSlots, scheduleLine } from './words.ts';
-
-export const DOTS: Record<RouteStatus, Status> = {
-  ok: 'up',
-  failed: 'down',
-  retrying: 'checking',
-  checking: 'checking',
-};
-export const ANSWERS: Record<RouteStatus, string> = {
-  ok: 'answering',
-  failed: 'no answer',
-  retrying: 'retrying',
-  checking: 'checking',
-};
+import { ACTIONS, ANSWERS, connections, DOTS, duration, mergeSlots, nextLine, scheduleLine } from './words.ts';
 
 /** A titled part of the opened row. */
 function Part(props: { title: string; note?: ReactNode; children: ReactNode }) {
@@ -157,6 +143,41 @@ function strips(device: DeviceView, history: DeviceHistoryView | null) {
     },
     ...(lan ? [{ key: 'lan', label: 'LAN', slots: slotsOf(lan) }] : []),
   ];
+}
+
+const STATUSES: Record<string, string> = {
+  running: 'Running',
+  'dry-run': 'Dry run',
+  done: 'Done',
+  failed: 'Failed',
+  skipped: 'Skipped',
+  interrupted: 'Interrupted',
+};
+
+/** The recorded steps of one power action. */
+function LastRun({ run, now }: { run: PowerRun; now: number }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-meta text-muted">
+        {ACTIONS[run.action]} · {run.source === 'schedule' ? 'by the schedule' : 'by hand'} ·{' '}
+        {duration(now - Date.parse(run.at))} ago ·{' '}
+        <span className={cx(run.status === 'failed' && 'text-down-text')}>
+          {STATUSES[run.status] ?? run.status}
+        </span>
+      </p>
+      {run.error && <p className="text-meta text-down-text wrap-anywhere">{run.error}</p>}
+      {run.steps.length > 0 && (
+        <ol
+          aria-label="Recorded steps"
+          className="mt-1 grid gap-1 rounded-control bg-inset px-3 py-2 font-mono text-meta whitespace-pre-wrap wrap-anywhere"
+        >
+          {run.steps.map((step, index) => (
+            <li key={index}>{step}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 export function DeviceDetails({

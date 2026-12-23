@@ -7,7 +7,9 @@ import {
   type RouteStatus,
   systemName,
 } from '@/server/devices-types.ts';
-import { weekdayWords } from '@/web/tabs/reminders/words.ts';
+import type { Status } from '@/web/components/Status.tsx';
+import { DAYS } from '@/web/components/WeekdayPicker.tsx';
+import { weekdayWords } from '@/web/functions/weekdayWords.ts';
 
 export const KINDS: Record<Device['kind'], { label: string; noun: string }> = {
   pc: { label: 'PC', noun: 'PC' },
@@ -57,6 +59,19 @@ export function describe(device: DeviceView, now: number): string {
   return state ? `${sentence} · ${state}` : sentence;
 }
 
+export const DOTS: Record<RouteStatus, Status> = {
+  ok: 'up',
+  failed: 'down',
+  retrying: 'checking',
+  checking: 'checking',
+};
+export const ANSWERS: Record<RouteStatus, string> = {
+  ok: 'answering',
+  failed: 'no answer',
+  retrying: 'retrying',
+  checking: 'checking',
+};
+
 type Connection = DeviceView['routes'][number];
 
 /** Which status of several Tailscale addresses speaks for the device: only one system runs. */
@@ -102,6 +117,15 @@ export function scheduleLine(device: DeviceView): string {
       .filter(Boolean)
       .join(' ') || 'No schedule.'
   );
+}
+
+export function nextLine(next: DeviceView['scheduleNext']): string {
+  if (!next) return 'Next: nothing scheduled';
+  const weekday = DAYS[(new Date(`${next.date}T00:00:00Z`).getUTCDay() || 7) - 1];
+  let day = weekday;
+  if (next.inDays === 0) day = 'today';
+  else if (next.inDays === 1) day = 'tomorrow';
+  return `Next: turn ${next.kind} ${day} at ${next.time}`;
 }
 
 /** What a recorded power action did. */

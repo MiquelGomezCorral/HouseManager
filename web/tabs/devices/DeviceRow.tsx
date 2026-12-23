@@ -18,9 +18,9 @@ import { cx } from '@/web/functions/cx.ts';
 import { ListRow, RowToggle } from '@/web/components/List.tsx';
 import { MenuButton } from '@/web/components/MenuButton.tsx';
 import { IconTile, StatusDot } from '@/web/components/Status.tsx';
-import { ANSWERS, DeviceDetails, DOTS } from './DeviceDetails.tsx';
+import { DeviceDetails } from './DeviceDetails.tsx';
 import { PowerControl } from './PowerControl.tsx';
-import { ACTIONS, connections, describe, duration, STATES } from './words.ts';
+import { ACTIONS, ANSWERS, connections, describe, DOTS, duration, STATES } from './words.ts';
 
 const ICONS = {
   pc: DesktopTowerIcon,

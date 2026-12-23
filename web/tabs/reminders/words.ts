@@ -1,18 +1,9 @@
 // How a schedule and a moment are written: English, a 24-hour clock, and the house's time zone
 // whatever the browser's is.
 import type { ReminderSchedule } from '@/server/reminders-types.ts';
+import { weekdayWords } from '@/web/functions/weekdayWords.ts';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const timeZone = 'Europe/Madrid';
-
-export function weekdayWords(days: number[]): string {
-  const sorted = days.toSorted((a, b) => a - b);
-  if (sorted.length === 7) return 'Every day';
-  const names = sorted.map((day) => DAYS[day - 1]);
-  const inARow = sorted.every((day, index) => day === (sorted[0] ?? 0) + index);
-  if (sorted.length >= 3 && inARow) return `${names[0]} to ${names.at(-1)}`;
-  return names.join(names.length === 2 ? ' and ' : ', ');
-}
 
 export function scheduleWords(schedule: ReminderSchedule): string {
   const days =

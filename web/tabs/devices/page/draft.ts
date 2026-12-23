@@ -8,7 +8,6 @@ import {
   OS,
   systemField,
 } from '@/server/devices-types.ts';
-import type { Power } from '@/web/tabs/devices/PowerFields.tsx';
 
 export type SystemDraft = {
   /** Only for React: stays the same while the form is open. */
@@ -21,6 +20,9 @@ export type SystemDraft = {
   sshPort: string;
   bootEntry: string;
 };
+
+/** The two power selects, and the script of each. */
+export type Power = { on: string; off: string; onScript: string; offScript: string };
 
 export type Draft = {
   name: string;

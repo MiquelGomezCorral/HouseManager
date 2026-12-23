@@ -1,58 +1,13 @@
-// The power schedule of a device, edited on its page, and the record of an action.
+// The power schedule of a device, edited on its page.
 import { type KeyboardEvent, useState } from 'react';
-import { bootTargets, type Device, type DeviceView, type PowerRun, systemName } from '@/server/devices-types.ts';
-import { cx } from '@/web/functions/cx.ts';
+import { bootTargets, type Device, type DeviceView, systemName } from '@/server/devices-types.ts';
 import { TimeField } from '@/web/components/Field.tsx';
 import { Segmented } from '@/web/components/Segmented.tsx';
 import { Switch } from '@/web/components/Switch.tsx';
-import { DAYS, WeekdayPicker } from '@/web/components/WeekdayPicker.tsx';
-import { ACTIONS, duration } from './words.ts';
+import { WeekdayPicker } from '@/web/components/WeekdayPicker.tsx';
+import { nextLine } from './words.ts';
 
 type Schedule = Device['schedule'];
-
-const STATUSES: Record<string, string> = {
-  running: 'Running',
-  'dry-run': 'Dry run',
-  done: 'Done',
-  failed: 'Failed',
-  skipped: 'Skipped',
-  interrupted: 'Interrupted',
-};
-
-/** The recorded steps of one power action. */
-export function LastRun({ run, now }: { run: PowerRun; now: number }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-meta text-muted">
-        {ACTIONS[run.action]} · {run.source === 'schedule' ? 'by the schedule' : 'by hand'} ·{' '}
-        {duration(now - Date.parse(run.at))} ago ·{' '}
-        <span className={cx(run.status === 'failed' && 'text-down-text')}>
-          {STATUSES[run.status] ?? run.status}
-        </span>
-      </p>
-      {run.error && <p className="text-meta text-down-text wrap-anywhere">{run.error}</p>}
-      {run.steps.length > 0 && (
-        <ol
-          aria-label="Recorded steps"
-          className="mt-1 grid gap-1 rounded-control bg-inset px-3 py-2 font-mono text-meta whitespace-pre-wrap wrap-anywhere"
-        >
-          {run.steps.map((step, index) => (
-            <li key={index}>{step}</li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
-export function nextLine(next: DeviceView['scheduleNext']): string {
-  if (!next) return 'Next: nothing scheduled';
-  const weekday = DAYS[(new Date(`${next.date}T00:00:00Z`).getUTCDay() || 7) - 1];
-  let day = weekday;
-  if (next.inDays === 0) day = 'today';
-  else if (next.inDays === 1) day = 'tomorrow';
-  return `Next: turn ${next.kind} ${day} at ${next.time}`;
-}
 
 function Timing(props: {
   kind: 'on' | 'off';
