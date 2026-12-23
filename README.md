@@ -63,6 +63,7 @@ one of the sections in the top bar (Devices, Reminders): a folder in `web/tabs/`
 - `web/tabs/devices/`: the Devices tab: the list, a row, what an opened row shows and its dialogs.
 - `web/tabs/devices/page/`: the add and edit device page, one file for each group of fields.
 - `web/tabs/reminders/`: the Reminders tab.
+- `web/tabs/reminders/page/`: the draft of the add and edit reminder page, and its "When to send" group.
 
 In imports, `@/` is the top folder of the repository.
 
