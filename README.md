@@ -9,6 +9,18 @@ hand or on a schedule. Power starts in dry run: nothing is sent until you switch
 **There is no login.** Run it only on a home network or a tailnet, and never expose it to
 the internet (no port forwarding, no public proxy, no Tailscale Funnel).
 
+## First run
+
+The app starts empty: no devices, no reminders and no Notion key.
+
+1. Open `http://<host>:8080`.
+2. On **Devices**, press **Add device**. Give it a name and a kind, pick its Tailscale name or
+   its LAN address from the lists, and choose how it is turned on and off ([Power](#power)).
+3. On **Reminders**, press **Connect** and paste the Notion secret ([Connect Notion](#connect-notion)),
+   then press **New reminder**.
+4. Power is in dry run until `HM_POWER_DRY_RUN=0` is set ([Settings](#settings)): the buttons
+   answer, but nothing is sent, and a line at the top says so.
+
 ## Run locally
 
 Needs Node 22.18 or newer, because the server runs TypeScript directly. The Docker image
