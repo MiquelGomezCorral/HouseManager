@@ -5,12 +5,19 @@ import { Banner } from './Banner.tsx';
 import { Button } from './Button.tsx';
 import { cx } from './cx.ts';
 
+/** Whether the pointer is off the dialog's box: on its backdrop, whose events the dialog gets. */
+function isOutside(event: { currentTarget: Element; target: EventTarget; clientX: number; clientY: number }) {
+  const box = event.currentTarget.getBoundingClientRect();
+  const { clientX: x, clientY: y } = event;
+  return event.target === event.currentTarget && (x < box.left || x > box.right || y < box.top || y > box.bottom);
+}
+
 /**
  * A centred modal on the native dialog, open for as long as it is mounted. The title and the
  * buttons stay in place; only the part between them scrolls. The element with data-autofocus
  * gets the focus, the first field or the safe choice of a confirmation; else the X does.
- * Escape, the back gesture and the X only ask through onClose(), so a form can ask before it
- * drops what was typed.
+ * Escape, a click outside, the back gesture and the X only ask through onClose(), so a form can
+ * ask before it drops what was typed.
  */
 export function Dialog(props: {
   onClose: () => void;
@@ -33,6 +40,8 @@ export function Dialog(props: {
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  /** A press that began outside: a text selection dragged out of the dialog must not close it. */
+  const pressedOutside = useRef(false);
   const titleId = useId();
   const oneLine = props.note !== undefined;
   const close = () => !props.busy && props.onClose();
@@ -60,6 +69,13 @@ export function Dialog(props: {
         event.preventDefault();
         // A held key must not ask and discard in one go.
         if (!event.repeat) close();
+      }}
+      onPointerDown={(event) => {
+        // With a menu open, the press only closes the menu.
+        pressedOutside.current = isOutside(event) && !event.currentTarget.querySelector(':popover-open');
+      }}
+      onClick={(event) => {
+        if (pressedOutside.current && isOutside(event)) close();
       }}
       // A close request with no key, such as the back gesture of a phone.
       onCancel={(event) => {
