@@ -67,7 +67,7 @@ export function ListRow(props: {
           {props.detail}
         </div>
         {/* Above the expander's hit area, which covers the rest of the row. */}
-        <div data-part="action" className="flex justify-end *:relative *:z-10 [grid-area:action]">
+        <div data-part="action" className="*:relative *:z-10 [grid-area:action]">
           {props.action}
         </div>
       </div>

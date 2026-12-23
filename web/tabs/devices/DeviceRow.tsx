@@ -2,6 +2,7 @@
 import { CpuIcon } from '@phosphor-icons/react/Cpu';
 import { DesktopTowerIcon } from '@phosphor-icons/react/DesktopTower';
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
+import { DotsThreeIcon } from '@phosphor-icons/react/DotsThree';
 import { HardDriveIcon } from '@phosphor-icons/react/HardDrive';
 import { HardDrivesIcon } from '@phosphor-icons/react/HardDrives';
 import { HouseIcon } from '@phosphor-icons/react/House';
@@ -17,10 +18,10 @@ import {
   systemName,
 } from '../../../server/devices-types.ts';
 import { Banner } from '../../ui/Banner.tsx';
-import { Button } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { cx } from '../../ui/cx.ts';
 import { ListRow, RowToggle } from '../../ui/List.tsx';
+import { MenuButton } from '../../ui/MenuButton.tsx';
 import { IconTile, type Status, StatusDot } from '../../ui/Status.tsx';
 import { PowerControl } from './PowerControl.tsx';
 import { LastRun, nextLine } from './PowerSchedule.tsx';
@@ -272,7 +273,28 @@ export function DeviceRow(props: {
       description={describe(device, now)}
       detail={<Marks device={device} now={now} />}
       action={
-        <PowerControl device={device} sending={sending} onTurnOn={turnOn} onTurnOff={props.onTurnOff} />
+        <>
+          <PowerControl device={device} sending={sending} onTurnOn={turnOn} onTurnOff={props.onTurnOff} />
+          {/* Its own box: the row styles every direct child, and the menu must stay out of that. */}
+          <div data-part="more" className="flex">
+            <MenuButton
+              variant="plain"
+              icon={<DotsThreeIcon weight="bold" />}
+              aria-label={`More actions for ${device.name}`}
+              menuLabel={`Actions for ${device.name}`}
+              items={[
+                {
+                  label: 'Edit',
+                  icon: <PencilSimpleIcon />,
+                  onSelect: () => {
+                    location.hash = props.editHref;
+                  },
+                },
+                { label: 'Remove', icon: <TrashIcon />, danger: true, separated: true, onSelect: props.onRemove },
+              ]}
+            />
+          </div>
+        </>
       }
     >
       {warning && (
@@ -321,14 +343,6 @@ export function DeviceRow(props: {
             </Part>
           </div>
         )}
-        <div className="mt-3 flex justify-between gap-2">
-          <Button variant="quiet" icon={<PencilSimpleIcon />} aria-label={`Edit ${device.name}`} href={props.editHref} className="min-w-27.5">
-            Edit
-          </Button>
-          <Button variant="remove" icon={<TrashIcon />} aria-label={`Remove ${device.name}`} onClick={props.onRemove} className="min-w-27.5">
-            Remove
-          </Button>
-        </div>
       </div>
     </ListRow>
   );
