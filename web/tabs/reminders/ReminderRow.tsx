@@ -84,8 +84,10 @@ export function ReminderRow(props: {
       title={reminder.name}
       description={
         <span className="flex">
-          {/* A long schedule leaves the page name some room. */}
-          <span className="max-w-7/10 shrink-0 overflow-hidden text-ellipsis whitespace-pre">{schedule} · </span>
+          <span className="max-w-7/10 shrink-0 overflow-hidden text-ellipsis whitespace-pre">
+            {/* A long schedule leaves the page name some room. */}
+            {schedule} ·{' '}
+          </span>
           {/* The title is what gets cut, so the mark stays. The focus ring is drawn inside: the
               row clips whatever sticks out. The 3 px on each side keep it off the text. */}
           <a
