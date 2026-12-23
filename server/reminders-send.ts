@@ -192,6 +192,8 @@ export function isDone(id: string, date: string): boolean {
  * `retryAt`. Null when there is nothing to send.
  */
 export function pending(reminder: Reminder, now: Date): { date: string; retryAt?: number } | null {
+  // Without these nothing is journaled, so the occurrence is still sent once connected.
+  if (!storedKey() || !data.config.value.notion.notifyUserId) return null;
   if (!reminder.enabled) return null;
   const due = latestDue(reminder.schedule, now);
   if (!due || now.getTime() - due.at.getTime() >= DAY_MS) return null;
@@ -212,8 +214,6 @@ export const dueJob: Job = {
   run: async () => {
     const now = new Date();
     await settleRuns(now.getTime());
-    // Without these nothing is journaled, so the occurrence is still sent once connected.
-    if (!storedKey() || !data.config.value.notion.notifyUserId) return;
 
     for (const reminder of data.config.value.reminders) {
       if (inFlight.has(reminder.id)) continue;

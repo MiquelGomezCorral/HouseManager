@@ -23,8 +23,9 @@ const KEY = /^[\x21-\x7e]{1,200}$/;
 const MESSAGES: Record<NotionFault, string> = {
   key: 'Notion refused the key. Copy it again.',
   forbidden: 'In Notion, allow content and user access.',
-  not_shared:
-    'Page not shared with the integration. In Notion, open the page, choose •••\u00a0›\u00a0Connections and add the integration.',
+  // Looking a page up, Notion answers a wrong link as it answers a page not shared. Short, so it
+  // fits the two lines the form keeps for it.
+  not_shared: 'Page not shared, or a wrong link. In Notion: •••\u00a0›\u00a0Connections.',
   archived: 'The page is in the Notion trash. Restore it or choose another page.',
   busy: 'Notion is limiting requests. Try later.',
   conflict: 'Notion was changing the page at the same moment. Check the page, then send it again.',
@@ -35,18 +36,12 @@ const MESSAGES: Record<NotionFault, string> = {
 
 export const explain = (fault: NotionFault): string => MESSAGES[fault];
 
-// Looking a page up, Notion answers a wrong link as it answers a page not shared. Short, so it
-// fits the two lines the form keeps for it.
-const NOT_FOUND =
-  'Page not shared, or a wrong link. In Notion: •••\u00a0›\u00a0Connections.';
-
 /** Turns Notion's refusal into the answer for the browser. */
 export const fromNotion = <T>(request: Promise<T>): Promise<T> =>
   request.catch((error: unknown) => {
     if (!(error instanceof NotionError)) throw error;
     const theirs = ['key', 'forbidden', 'not_shared', 'archived', 'refused'].includes(error.fault);
-    const message = error.fault === 'not_shared' ? NOT_FOUND : explain(error.fault);
-    throw new HttpError(theirs ? 400 : 502, error.fault, message);
+    throw new HttpError(theirs ? 400 : 502, error.fault, explain(error.fault));
   });
 
 /** The people of the workspace, as last listed. Empty until the first listing after a start. */

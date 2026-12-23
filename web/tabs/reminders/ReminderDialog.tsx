@@ -80,11 +80,9 @@ export function ReminderDialog(props: {
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState<'save' | 'delete'>();
   const [failure, setFailure] = useState<RequestError>();
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<boolean>();
   const discard = useDiscard(props.onClose);
   const formRef = useRef<HTMLFormElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
-  const asked = useRef(false);
   useBackOnline(props.unreachable, setFailure);
 
   const set = (change: Partial<Form>) => setForm((before) => ({ ...before, ...change }));
@@ -107,12 +105,6 @@ export function ReminderDialog(props: {
     input?.focus();
     (input?.closest('fieldset') ?? input?.parentElement)?.scrollIntoView({ block: 'nearest' });
   }, [failure]);
-
-  // Back from the delete question, the focus returns to "Delete".
-  useEffect(() => {
-    if (confirming) asked.current = true;
-    else if (asked.current) deleteRef.current?.focus();
-  }, [confirming]);
 
   async function request(kind: 'save' | 'delete', action: () => Promise<unknown>) {
     if (busy) return;
@@ -196,7 +188,8 @@ export function ReminderDialog(props: {
         <>
           {saved && (
             <Button
-              ref={deleteRef}
+              // Back from the delete question the form mounts anew, with the focus here.
+              data-autofocus={confirming === false || undefined}
               variant="remove"
               size="lg"
               icon={<TrashIcon />}
