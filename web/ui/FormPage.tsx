@@ -1,5 +1,6 @@
 // The shell of a form on its own page: the title, the section index at the left (a menu on a
-// phone), the groups at the right and a footer that stays at the bottom of the window.
+// phone), the groups at the right and a footer that stays at the bottom of the window. The title
+// and the index stay under the top bar while the groups scroll.
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { ListIcon } from '@phosphor-icons/react/List';
 import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react';
@@ -35,19 +36,22 @@ const entry =
 /** The section at the top of the window, or the one just chosen. */
 function useCurrent(ids: string[]) {
   const [current, setCurrent] = useState(ids[0]);
-  /** A chosen section that may not be able to scroll to the top. */
-  const picked = useRef(false);
+  /** Set while a jump scrolls: the chosen section, which may not reach the top, stays marked. */
+  const jumping = useRef<number>(undefined);
+  const hold = () => {
+    window.clearTimeout(jumping.current);
+    jumping.current = window.setTimeout(() => (jumping.current = undefined), 150);
+  };
   const key = ids.join(' ');
   useEffect(() => {
     const update = () => {
-      if (picked.current) {
-        picked.current = false;
-        return;
-      }
+      // Each step of the jump puts off its end.
+      if (jumping.current !== undefined) return hold();
       const list = key.split(' ');
-      const passed = list.filter(
-        (id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 3,
-      );
+      // In a short window a third of it is still behind the title row, and a jump lands 8 px under that.
+      const head = document.querySelector('.page-head')?.getBoundingClientRect().bottom ?? 0;
+      const line = Math.max(window.innerHeight / 3, head + 9);
+      const passed = list.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < line);
       const end = document.documentElement.scrollHeight - window.innerHeight;
       setCurrent((window.scrollY > 0 && window.scrollY >= end - 2 ? list.at(-1) : passed.at(-1)) ?? list[0]);
     };
@@ -57,7 +61,7 @@ function useCurrent(ids: string[]) {
   return [
     current,
     (id: string) => {
-      picked.current = true;
+      hold();
       setCurrent(id);
     },
   ] as const;
@@ -95,7 +99,9 @@ export function FormPage(props: {
     // Once what reveal() changed is drawn.
     requestAnimationFrame(() => {
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // It lands under the title row: styles.css gives the groups that margin.
+      target.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
     });
   }
 
@@ -111,11 +117,14 @@ export function FormPage(props: {
 
   return (
     <div className="mb-8">
-      <div className="mb-4 flex items-end justify-between gap-3">
+      {/* Its height is --page-head, its negative margin the room above the title. */}
+      <div className="page-head sticky top-(--top-bar) z-20 -mx-2 -mt-3 flex h-(--page-head) items-end justify-between gap-3 bg-background px-2 pb-4 max-sm:-mt-2 max-sm:mb-2 max-sm:pb-2">
         {/* Focused only to be read out when the page opens, so it takes no ring. */}
         <h1 ref={heading} tabIndex={-1} className="min-w-0 outline-hidden">
           <span className="block text-meta font-heavy tracking-widest text-muted uppercase">{props.eyebrow}</span>
-          <span className="block text-hero font-heavy wrap-anywhere">{props.title}</span>
+          <span className="block truncate text-hero font-heavy max-sm:text-page" title={props.title}>
+            {props.title}
+          </span>
         </h1>
         <MenuButton
           variant="quiet"
@@ -129,8 +138,10 @@ export function FormPage(props: {
       </div>
 
       <div className="grid grid-cols-[11rem_minmax(0,1fr)] items-start gap-5 max-sm:grid-cols-1">
-        {/* Below the sticky top bar. */}
-        <nav aria-label="Sections" className="sticky top-18.5 grid gap-2 max-sm:hidden">
+        <nav
+          aria-label="Sections"
+          className="sticky top-[calc(var(--top-bar)+var(--page-head))] grid gap-2 max-sm:hidden"
+        >
           {props.sections.map((section) => (
             <button
               key={section.id}
@@ -177,7 +188,7 @@ export function FormPage(props: {
             </div>
           )}
         </nav>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{props.children}</div>
+        <div className="page-body grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{props.children}</div>
       </div>
 
       <div className="page-footer fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface shadow-menu">

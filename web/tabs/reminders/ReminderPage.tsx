@@ -7,6 +7,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import type { NotionView, ReminderSchedule, ReminderView } from '../../../server/reminders-types.ts';
 import { type RequestError, send, useBackOnline } from '../../api.ts';
 import { closePage } from '../../app/useRoute.ts';
+import { AutocompleteField } from '../../ui/Autocomplete.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { cx } from '../../ui/cx.ts';
 import { TextAreaField, TextField, TimeField } from '../../ui/Field.tsx';
@@ -23,6 +24,9 @@ const KINDS = [
   { value: 'everyNDays', label: 'N days' },
   { value: 'monthly', label: 'Monthly' },
 ] as const;
+
+/** The usual counts of "every N days"; any other whole number can be typed. */
+const DAY_COUNTS = ['2', '3', '5', '7', '10', '14', '15', '20', '30'];
 
 // The server's refusals that belong to a field, by their code.
 const FIELDS = ['name', 'message', 'days', 'n', 'startDate', 'day', 'time'];
@@ -158,8 +162,8 @@ export function ReminderPage(props: {
         : undefined;
 
   const sections: PageSection[] = [
-    { id: 'reminder', label: 'Reminder', icon: <BellIcon /> },
-    { id: 'schedule', label: 'Schedule', icon: <CalendarBlankIcon /> },
+    { id: 'reminder', label: 'What to send', icon: <BellIcon /> },
+    { id: 'schedule', label: 'When to send', icon: <CalendarBlankIcon /> },
     ...(saved ? [{ id: 'last', label: 'Last result', icon: <PaperPlaneTiltIcon /> }] : []),
   ];
 
@@ -176,7 +180,7 @@ export function ReminderPage(props: {
     >
       <FormPage
         eyebrow={saved ? 'Edit reminder' : 'Add reminder'}
-        title={saved?.name ?? 'New reminder'}
+        title={form.name.trim() || 'New reminder'}
         sections={sections}
         actions={
           saved && [
@@ -202,7 +206,7 @@ export function ReminderPage(props: {
         error={dialogError}
         {...footerButtons({ formId, discard, saving: busy === 'save', busy: Boolean(busy) })}
       >
-        <Group id="reminder" title="Reminder">
+        <Group id="reminder" title="What to send" help="The Notion page and the message you get there.">
           <div className={fieldGrid}>
             <TextField
               label="Name"
@@ -235,7 +239,7 @@ export function ReminderPage(props: {
           </div>
         </Group>
 
-        <Group id="schedule" title="Schedule">
+        <Group id="schedule" title="When to send" help="How often it repeats and at what time.">
           <div className={fieldGrid}>
             <div className="col-span-full">
               <Segmented label="Repeats" options={KINDS} value={form.kind} onChange={(kind) => set({ kind })} />
@@ -254,13 +258,26 @@ export function ReminderPage(props: {
               </div>
               {/* Side by side on a phone too: stacked, they would make the cell twice as tall. */}
               <div className={cx('grid grid-cols-2 items-start gap-x-4', form.kind !== 'everyNDays' && 'invisible')}>
-                <TextField
+                <AutocompleteField
                   label="Every (days)"
                   required
-                  placeholder="e.g. 3"
+                  placeholder="For example 3"
                   inputMode="numeric"
+                  listLabel="Number of days"
+                  pickLabel="Pick a number of days"
+                  columns={3}
+                  items={DAY_COUNTS.map((n) => ({
+                    value: n,
+                    words: [],
+                    // A pick is typing, too, and tells the form nothing by itself.
+                    onSelect: () => {
+                      discard.edited();
+                      setFailure(undefined);
+                      set({ n });
+                    },
+                  }))}
                   value={form.n}
-                  onChange={(event) => set({ n: event.target.value })}
+                  onValueChange={(n) => set({ n })}
                   error={fieldError('n')}
                 />
                 <TextField
@@ -274,15 +291,21 @@ export function ReminderPage(props: {
                 />
               </div>
               <div className={cx(form.kind !== 'monthly' && 'invisible')}>
-                {/* The hint stands beside the input: under it, this kind alone would be taller and
-                    the others would keep an empty line. */}
+                {/* The explanation stands beside the label and the input, no taller than both, so
+                    the three kinds stay one height. In a narrow group it goes under the input and
+                    takes no room while another kind is chosen. */}
                 <TextField
-                  className="grid grid-cols-2 items-center gap-x-4 [&>label]:col-span-full"
-                  noteClassName="mt-0!"
+                  className="@min-[28rem]:grid @min-[28rem]:grid-cols-[8rem_minmax(0,1fr)] @min-[28rem]:grid-rows-[auto_1fr] @min-[28rem]:gap-x-4 @min-[48rem]:grid-cols-2 @min-[28rem]:[&>input]:col-start-1 @min-[28rem]:[&>label]:col-start-1"
+                  noteClassName={cx(
+                    'max-w-[58ch] leading-4.5 @min-[28rem]:col-start-2 @min-[28rem]:mt-0! @min-[28rem]:self-center',
+                    // A refusal is one line, level with the input.
+                    fieldError('day') ? '@min-[28rem]:row-start-2' : '@min-[28rem]:row-span-2 @min-[28rem]:row-start-1',
+                    form.kind !== 'monthly' && 'hidden',
+                  )}
                   label="Day of the month"
                   required
-                  hint="The last day in shorter months."
-                  placeholder="For example 1"
+                  hint="Days 29, 30 and 31 do not exist in every month. In a shorter month the reminder goes out on that month's last day: day 31 is sent on 30 April and on 28 February (29 in a leap year)."
+                  placeholder="For example 15"
                   inputMode="numeric"
                   value={form.day}
                   onChange={(event) => set({ day: event.target.value })}

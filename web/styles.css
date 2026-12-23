@@ -91,6 +91,15 @@
     /* A focused control scrolls to below the sticky top bar (59 px), not under it. */
     scroll-padding-top: 67px;
     scroll-padding-bottom: 8px;
+    /* The top bar, and the title row of a form page that stays under it. */
+    --top-bar: calc(3.625rem + 1px);
+    --page-head: 5.125rem;
+  }
+  /* A form page keeps its title row there too: what scrolls into view lands under it. Set on the
+     groups' column only, so that focusing the title row or the index does not move the page. */
+  .page-body,
+  .page-body * {
+    scroll-margin-top: var(--page-head);
   }
   /* A form page has a bar at the bottom of the window: a focused field scrolls above it. */
   :root:has(.page-footer) {
@@ -101,6 +110,7 @@
     :root {
       --spacing-control: 2.5rem;
       --spacing-tap: 2.5rem;
+      --page-head: 3.9375rem;
     }
   }
   :root[data-theme='light'] {

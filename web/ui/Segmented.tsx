@@ -27,7 +27,7 @@ export function Segmented<T extends string>(props: {
       <legend className={labelLook}>{props.label}</legend>
       <div className={cx(segmentGroup, props.error && 'border-down-text')}>
         {props.options.map((option) => (
-          <label key={option.value} className={cx(segment, 'gap-1.5 px-2 [&_svg]:size-4.25 [&_svg]:shrink-0')}>
+          <label key={option.value} className={cx(segment, 'gap-1.5 px-2 max-sm:gap-1 max-sm:px-0.5 [&_svg]:size-4.25 [&_svg]:shrink-0')}>
             <input
               type="radio"
               name={id}

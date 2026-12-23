@@ -21,26 +21,20 @@ import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 
 const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
-/** The handle's room, kept when there is no handle so the box's header starts at one x. */
-const handleRoom = 'h-control w-6 shrink-0 max-sm:w-control';
 
 function Row(props: { id: string; label: string; alone: boolean; children: (handle: ReactNode) => ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: props.id,
   });
-  const handle = props.alone ? (
-    <span aria-hidden className={handleRoom} />
-  ) : (
+  // One box cannot be moved: it has no handle and no room for one.
+  const handle = props.alone ? null : (
     <button
       {...attributes}
       {...listeners}
       ref={setActivatorNodeRef}
       type="button"
       aria-label={`Reorder ${props.label}`}
-      className={cx(
-        handleRoom,
-        'flex cursor-grab touch-none items-center justify-center rounded-control text-muted hover:text-ink active:cursor-grabbing',
-      )}
+      className="absolute end-full top-1/2 me-px flex h-control w-6 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-control text-muted hover:text-ink active:cursor-grabbing max-sm:w-control"
     >
       <DotsSixVerticalIcon aria-hidden weight="bold" className="size-4.25" />
     </button>
@@ -50,7 +44,8 @@ function Row(props: { id: string; label: string; alone: boolean; children: (hand
       ref={setNodeRef}
       // Translate only: a scale would distort boxes of different heights.
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cx('min-w-0', isDragging && 'relative z-10 *:shadow-menu')}
+      // The padding is the handle's gutter. On a phone the handle also reaches into the room left of it.
+      className={cx('min-w-0', !props.alone && 'ps-7', isDragging && 'relative z-10 *:shadow-menu')}
     >
       {props.children(handle)}
     </div>
@@ -63,7 +58,10 @@ export function SortableList<T>(props: {
   /** Names the item in its handle. */
   labelOf: (item: T) => string;
   onReorder: (items: T[]) => void;
-  /** Draws one box, with the handle where it belongs. */
+  /**
+   * Draws one box. The handle hangs left of the positioned element that gets it, centred on
+   * that element's height.
+   */
   children: (item: T, index: number, handle: ReactNode) => ReactNode;
 }) {
   const sensors = useSensors(

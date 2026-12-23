@@ -334,7 +334,7 @@ export function DevicePage({ device }: {
         {/* The whole bar collapses the box, the name is its button for the keyboard. */}
         <div
           className={cx(
-            'flex min-h-11 cursor-pointer items-center gap-x-2 bg-inset py-1 ps-1.5 pe-3 max-sm:ps-0.5',
+            'relative flex min-h-11 cursor-pointer items-center gap-x-2 bg-inset px-3 py-1',
             shown ? 'rounded-t-card border-b border-border' : 'rounded-card',
           )}
           onClick={(event) => event.target === event.currentTarget && toggle()}
@@ -349,17 +349,20 @@ export function DevicePage({ device }: {
               className="flex min-h-control max-w-full items-center gap-2 rounded-control text-body font-heavy [&_svg]:shrink-0"
             >
               <CaretRightIcon aria-hidden className={cx('size-3.5 text-muted transition-transform', shown && 'rotate-90')} />
-              <span aria-hidden className="contents [&_svg]:size-4.25">
-                {OS_ICONS[each.os]}
-              </span>
-              <span className="truncate" title={name}>
-                {name}
+              {/* Room for the longest system word, so the chip after it stays put. */}
+              <span className="flex max-w-64 min-w-24 items-center gap-2">
+                <span aria-hidden className="contents [&_svg]:size-4.25">
+                  {OS_ICONS[each.os]}
+                </span>
+                <span className="truncate" title={name}>
+                  {name}
+                </span>
               </span>
             </button>
           </h3>
           {/* The first system is the default: the order is its only source. */}
           {index === 0 && (
-            <span className="ms-auto flex shrink-0">
+            <span className="flex shrink-0">
               <Chip>Default</Chip>
             </span>
           )}
@@ -369,8 +372,7 @@ export function DevicePage({ device }: {
               icon={<TrashIcon />}
               aria-label={`Remove system ${name}`}
               // A phone keeps the bar on one line with the word alone.
-              // At the right end, where the chip's margin already puts it on the first box.
-              className={cx('shrink-0 text-down-text max-sm:px-1.5 max-sm:[&_svg]:hidden', index > 0 && 'ms-auto')}
+              className="ms-auto shrink-0 text-down-text max-sm:px-1.5 max-sm:[&_svg]:hidden"
               onClick={() => {
                 setSystems(draft.systems.filter((other) => other !== each));
                 form.current!.querySelector<HTMLElement>('[data-add-system]')!.focus();
@@ -382,13 +384,11 @@ export function DevicePage({ device }: {
         </div>
         <div id={body} hidden={!shown}>
           <div className={cx(fieldGrid, 'p-3.5')}>
-            {count > 1 && (
-              <TextField
-                {...field(`label ${index}`, each.label, (value) => setSystem(index, { label: value }))}
-                label="Name of this system"
-                placeholder={OS[each.os]}
-              />
-            )}
+            <TextField
+              {...field(`label ${index}`, each.label, (value) => setSystem(index, { label: value }))}
+              label="Name of this system"
+              placeholder={OS[each.os]}
+            />
             <Segmented
               label={FIELD.os}
               options={SYSTEM_OS.map((os) => ({ value: os, label: OS[os], icon: OS_ICONS[os] }))}
@@ -474,7 +474,7 @@ export function DevicePage({ device }: {
     >
       <FormPage
         eyebrow={device ? 'Edit device' : 'Add device'}
-        title={device?.name ?? 'New device'}
+        title={draft.name.trim() || 'New device'}
         sections={sections}
         actions={
           device && [{ label: 'Remove device', icon: <TrashIcon />, danger: true, onSelect: () => setRemoving(true) }]

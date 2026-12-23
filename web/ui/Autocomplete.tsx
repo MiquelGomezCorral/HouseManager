@@ -6,7 +6,7 @@ import { type ComponentProps, type ReactNode, useState } from 'react';
 import { Button } from './Button.tsx';
 import { cx } from './cx.ts';
 import { controlClass, Field, type FieldText } from './Field.tsx';
-import { listEntry, listGrid, listLayer, listPanel } from './listLook.ts';
+import { listEntry, listGrid, listLayer, listPanel, listSurface, tile, tileGrid, tileRow } from './listLook.ts';
 
 export type Suggestion = {
   /** What picking it puts in the field, and the entry's first word. */
@@ -26,6 +26,8 @@ export function AutocompleteField({
   className,
   items,
   listLabel,
+  pickLabel = `Pick from the network: ${listLabel}`,
+  columns,
   name,
   value,
   onValueChange,
@@ -36,6 +38,10 @@ export function AutocompleteField({
     /** None leaves a plain input. */
     items: Suggestion[];
     listLabel: string;
+    /** Names the button that opens the list. */
+    pickLabel?: string;
+    /** Draws the values alone as square tiles, this many in a row, none filtered away by typing. */
+    columns?: number;
     name?: string;
     value: string;
     onValueChange: (value: string) => void;
@@ -43,10 +49,13 @@ export function AutocompleteField({
   const [open, setOpen] = useState(false);
   /** What was typed since the list opened: empty shows every entry. */
   const [query, setQuery] = useState('');
-  const sought = query.trim().toLowerCase();
+  const sought = columns ? '' : query.trim().toLowerCase();
   const shown = sought
     ? items.filter((item) => [item.value, ...item.words].some((word) => word.toLowerCase().includes(sought)))
     : items;
+  const rows = columns
+    ? Array.from({ length: Math.ceil(shown.length / columns) }, (_, at) => shown.slice(at * columns, (at + 1) * columns))
+    : [];
 
   return (
     <Field label={label} required={required} hint={hint} error={error} className={className}>
@@ -54,6 +63,7 @@ export function AutocompleteField({
         <Autocomplete.Root
           items={items}
           filteredItems={shown}
+          grid={columns !== undefined}
           itemToStringValue={(item: Suggestion) => item.value}
           name={name}
           value={value}
@@ -82,10 +92,17 @@ export function AutocompleteField({
                 setQuery('');
                 setOpen(true);
               }}
+              onKeyDown={(event) => {
+                // As a grid Base UI leaves a closed list shut on Up and Down.
+                if (!columns || open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+                event.preventDefault();
+                setQuery('');
+                setOpen(true);
+              }}
             />
             {items.length > 0 && (
               <Autocomplete.Trigger
-                render={<Button variant="plain" aria-label={`Pick from the network: ${listLabel}`} icon={<CaretDownIcon />} />}
+                render={<Button variant="plain" aria-label={pickLabel} icon={<CaretDownIcon />} />}
                 className="absolute! inset-y-0 end-0"
               />
             )}
@@ -98,23 +115,43 @@ export function AutocompleteField({
               positionMethod="fixed"
               className={listLayer}
             >
-              <Autocomplete.Popup className={listPanel}>
-                <Autocomplete.List aria-label={listLabel} className={listGrid}>
-                  {shown.map((item, index) => (
-                    // Two machines can share an address.
-                    <Autocomplete.Item
-                      key={`${index} ${item.value}`}
-                      value={item}
-                      onClick={item.onSelect}
-                      className={listEntry}
-                    >
-                      <span className="truncate" title={item.value}>
-                        {item.value}
-                      </span>
-                      <span className="text-meta font-normal text-muted">{item.hint}</span>
-                      {item.value === value && <CheckIcon aria-label="Chosen" className="col-start-3 size-4" />}
-                    </Autocomplete.Item>
-                  ))}
+              <Autocomplete.Popup className={columns ? listSurface : listPanel}>
+                <Autocomplete.List aria-label={listLabel} className={columns ? tileGrid : listGrid}>
+                  {columns
+                    ? rows.map((row, at) => (
+                        <Autocomplete.Row key={at} className={tileRow}>
+                          {row.map((item) => {
+                            const chosen = item.value === value.trim();
+                            return (
+                              <Autocomplete.Item
+                                key={item.value}
+                                value={item}
+                                onClick={item.onSelect}
+                                data-chosen={chosen || undefined}
+                                className={tile}
+                              >
+                                {item.value}
+                                {chosen && <CheckIcon aria-label="Chosen" className="absolute top-0.5 right-0.5 size-3" />}
+                              </Autocomplete.Item>
+                            );
+                          })}
+                        </Autocomplete.Row>
+                      ))
+                    : shown.map((item, index) => (
+                        // Two machines can share an address.
+                        <Autocomplete.Item
+                          key={`${index} ${item.value}`}
+                          value={item}
+                          onClick={item.onSelect}
+                          className={listEntry}
+                        >
+                          <span className="truncate" title={item.value}>
+                            {item.value}
+                          </span>
+                          <span className="text-meta font-normal text-muted">{item.hint}</span>
+                          {item.value === value && <CheckIcon aria-label="Chosen" className="col-start-3 size-4" />}
+                        </Autocomplete.Item>
+                      ))}
                 </Autocomplete.List>
               </Autocomplete.Popup>
             </Autocomplete.Positioner>
