@@ -9,6 +9,7 @@ import {
   type DeviceView,
   FIELD,
   systemField,
+  type SystemState,
   type SystemInput,
   systemName,
 } from './devices-types.ts';
@@ -89,6 +90,13 @@ function apply() {
 
 const iso = (time: number | null | undefined) => (time ? new Date(time).toISOString() : null);
 
+/** An up device with one system runs that one, even when only its LAN address answers. */
+function systemState(device: Device, state: DeviceView['state'], id: string, running: string | null): SystemState {
+  if (state === 'checking') return 'checking';
+  if (state !== 'up') return 'off';
+  return id === running || device.systems.length === 1 ? 'active' : 'inactive';
+}
+
 function view(device: Device): DeviceView {
   const seen = watch.status(device.id);
   const isHost = hosts.has(device.id);
@@ -102,11 +110,15 @@ function view(device: Device): DeviceView {
   const running = device.systems.find(
     (system) => lines.find((line) => line.key === system.id)?.status === 'ok',
   );
+  const runningSystemId = state === 'up' ? (running?.id ?? null) : null;
   return {
     ...device,
     isHost,
     state,
-    runningSystemId: state === 'up' ? (running?.id ?? null) : null,
+    runningSystemId,
+    systemStates: Object.fromEntries(
+      device.systems.map((system) => [system.id, systemState(device, state, system.id, runningSystemId)]),
+    ),
     routes: lines,
     lastCheckAt: iso(seen?.lastCheckAt),
     nextCheckAt: iso(seen?.nextCheckAt),

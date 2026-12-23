@@ -1,5 +1,12 @@
 // How the devices tab puts stored values and times into words.
-import { type Device, type DeviceView, type PowerRun, systemName } from '../../../server/devices-types.ts';
+import {
+  type Device,
+  type DeviceView,
+  type PowerRun,
+  type RouteStatus,
+  systemName,
+} from '../../../server/devices-types.ts';
+import { weekdayWords } from '../reminders/words.ts';
 
 export const KINDS: Record<Device['kind'], { label: string; noun: string }> = {
   pc: { label: 'PC', noun: 'PC' },
@@ -47,6 +54,49 @@ export function describe(device: DeviceView, now: number): string {
   return state ? `${sentence} · ${state}` : sentence;
 }
 
+export type Connection = DeviceView['routes'][number];
+
+/** Which status of several Tailscale addresses speaks for the device: only one system runs. */
+const SPEAKS: RouteStatus[] = ['ok', 'retrying', 'checking', 'failed'];
+
+/** The connections of the device as a whole: Tailscale, and the LAN when it has an IP. */
+export function connections(device: DeviceView): Connection[] {
+  const [best] = device.routes
+    .filter((route) => route.key !== 'lan')
+    .toSorted((a, b) => SPEAKS.indexOf(a.status) - SPEAKS.indexOf(b.status));
+  const lan = device.routes.find((route) => route.key === 'lan');
+  return [...(best ? [{ ...best, key: 'tailscale', label: 'Tailscale' }] : []), ...(lan ? [lan] : [])];
+}
+
+/**
+ * The days of several addresses as one: a minute is answered when any of them answered, failed
+ * when none did and one failed. So a system that was not running never draws a failure.
+ */
+export function mergeSlots(routes: string[]): string {
+  return Array.from(routes[0] ?? '', (_, minute) =>
+    routes.some((slots) => slots[minute] === '1') ? '1' : routes.some((slots) => slots[minute] === '0') ? '0' : '-',
+  ).join('');
+}
+
+/** The power schedule in one line, such as "Turn on at 08:00, Mon to Fri. Turn off at 23:30, every day." */
+export function scheduleLine(device: DeviceView): string {
+  const { on, off } = device.schedule;
+  const target = on.systemId && device.systems.slice(1).find((system) => system.id === on.systemId);
+  const line = (kind: 'on' | 'off', timing: { enabled: boolean; time: string; days: number[] }, into: string) => {
+    if (!timing.enabled || timing.days.length === 0) return undefined;
+    const days = weekdayWords(timing.days);
+    return `Turn ${kind} at ${timing.time}${into}, ${days === 'Every day' ? 'every day' : days}.`;
+  };
+  return (
+    [
+      device.canWake && line('on', on, target ? ` into ${systemName(target, device.systems)}` : ''),
+      device.canOff && line('off', off, ''),
+    ]
+      .filter(Boolean)
+      .join(' ') || 'No schedule.'
+  );
+}
+
 /** What a recorded power action did. */
 export const ACTIONS: Record<PowerRun['action'], string> = {
   wake: 'Turn on',
@@ -72,11 +122,12 @@ export function summary(routes: string[]): string {
   let failed = 0;
   let outages = 0;
   let out = false;
-  for (let minute = 0; minute < (routes[0]?.length ?? 0); minute++) {
-    if (routes.some((slots) => slots[minute] === '1')) {
+  const day = mergeSlots(routes);
+  for (const mark of day) {
+    if (mark === '1') {
       answered++;
       out = false;
-    } else if (routes.some((slots) => slots[minute] === '0')) {
+    } else if (mark === '0') {
       failed++;
       if (!out) outages++;
       out = true;
@@ -91,5 +142,5 @@ export function summary(routes: string[]): string {
       ? `${share}, no outage`
       : `${share}, ${outages} ${outages === 1 ? 'outage' : 'outages'}, ${minutes(failed)}`;
   // The share and the outages are of what was checked, which may be far from the whole day.
-  return routes[0].length - checked > UNSAID ? `${duration(checked * 60_000)} checked: ${found}` : found;
+  return day.length - checked > UNSAID ? `${duration(checked * 60_000)} checked: ${found}` : found;
 }

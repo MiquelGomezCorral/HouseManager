@@ -140,8 +140,31 @@
     min-height: var(--spacing-row);
     padding: 0.625rem 0.875rem 0.625rem 0.4375rem;
   }
+  /* The same columns in every device row, so each starts at one x all the way down. */
   .row-device {
-    grid-template: 'lead mark text detail action' / 1.5rem auto minmax(0, 1fr) 15.9375rem 7.75rem;
+    grid-template:
+      'lead mark text tailscale lan time action'
+      / 1.5rem auto minmax(0, 1fr) 5.5rem 3.5rem 5rem 8rem;
+  }
+  /* Its marks are columns of the row itself. */
+  .row-device [data-part='detail'] {
+    display: contents;
+  }
+  .row-device [data-mark='tailscale'] {
+    grid-area: tailscale;
+  }
+  .row-device [data-mark='lan'] {
+    grid-area: lan;
+  }
+  .row-device [data-mark='time'] {
+    grid-area: time;
+  }
+  /* A power control is as tall as the icon tile, and as wide as its column. */
+  .row-device [data-part='action'] {
+    --spacing-control: var(--spacing-tap);
+    @media (width < 37.5rem) {
+      --spacing-control: 2.125rem;
+    }
   }
   .row-device [data-part='action'] > * {
     flex-grow: 1;
@@ -160,11 +183,13 @@
     .row-device {
       grid-template:
         'lead mark text action'
-        '. . detail detail'
-        / 1.5rem auto minmax(0, 1fr) 7.75rem;
+        'lead mark detail action'
+        / 1.5rem auto minmax(0, 1fr) 8rem;
     }
     .row-device [data-part='detail'] {
-      max-width: 22rem;
+      display: grid;
+      grid-template: 'tailscale lan time' / 5.5rem 3.5rem 5rem;
+      column-gap: 0.75rem;
     }
   }
   @container (max-width: 32.25rem) {
@@ -174,14 +199,13 @@
     }
     .row-device {
       grid-template:
-        'lead mark text'
-        '. detail detail'
-        '. action action'
-        / 1.5rem auto minmax(0, 1fr);
+        'lead mark text action'
+        '. . detail detail'
+        / 1.5rem auto minmax(0, 1fr) 7rem;
     }
-    .row-device [data-part='action'] {
-      justify-self: end;
-      width: 7.75rem;
+    .row-device [data-part='detail'] {
+      grid-template-columns: 5rem 3.25rem minmax(0, 1fr);
+      column-gap: 0.5rem;
     }
     .row-reminder {
       grid-template:

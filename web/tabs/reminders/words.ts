@@ -5,7 +5,7 @@ import type { ReminderSchedule } from '../../../server/reminders-types.ts';
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const timeZone = 'Europe/Madrid';
 
-function weekdayWords(days: number[]): string {
+export function weekdayWords(days: number[]): string {
   const sorted = days.toSorted((a, b) => a - b);
   if (sorted.length === 7) return 'Every day';
   const names = sorted.map((day) => DAYS[day - 1]);

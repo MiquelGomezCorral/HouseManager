@@ -141,7 +141,6 @@ export function DevicesTab({ state, now }: TabProps) {
                   onRemove={() => setRemoving(device)}
                   onTurnOn={(action, systemId) => power(device.id, action, systemId)}
                   onTurnOff={() => setTurningOff(device)}
-                  saveSchedule={(schedule) => send('PUT', `/api/devices/${device.id}/schedule`, schedule)}
                 />
               ))}
             </List>

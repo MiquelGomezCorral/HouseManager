@@ -41,7 +41,7 @@ export function LastRun({ run, now }: { run: PowerRun; now: number }) {
   );
 }
 
-function nextLine(next: DeviceView['scheduleNext']): string {
+export function nextLine(next: DeviceView['scheduleNext']): string {
   if (!next) return 'Next: nothing scheduled';
   const weekday = DAYS[(new Date(`${next.date}T00:00:00Z`).getUTCDay() || 7) - 1];
   const day = next.inDays === 0 ? 'today' : next.inDays === 1 ? 'tomorrow' : weekday;

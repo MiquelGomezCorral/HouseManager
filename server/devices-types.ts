@@ -89,10 +89,15 @@ export type PowerRun = {
 /** How the last ping of one address went; "checking" until the first one has ended. */
 export type RouteStatus = 'checking' | 'ok' | 'retrying' | 'failed';
 
+/** A device runs one system at a time: the one that answers. All are off when none does. */
+export type SystemState = 'active' | 'inactive' | 'off' | 'checking';
+
 export type DeviceView = Device & {
   isHost: boolean;
   state: 'up' | 'checking' | 'down' | 'starting';
   runningSystemId: string | null;
+  /** By system id. */
+  systemStates: Record<string, SystemState>;
   /** Each system's Tailscale address, keyed by the system's id, then the LAN IP, keyed "lan". */
   routes: { key: string; label: string; address: string; status: RouteStatus; lastOkAt: string | null }[];
   lastCheckAt: string | null;

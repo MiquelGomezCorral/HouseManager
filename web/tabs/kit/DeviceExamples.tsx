@@ -35,11 +35,13 @@ const system = (id: string, label: string, address: string, os: 'linux' | 'windo
 });
 
 function example(part: Partial<DeviceView> & Pick<DeviceView, 'id' | 'name' | 'routes'>): DeviceView {
+  const systems = part.systems ?? [system('s_a', '', part.name, 'linux')];
+  const state = part.state ?? 'up';
   return {
     kind: 'pc',
     lanIp: '192.0.2.10',
     mac: null,
-    systems: [system('s_a', '', part.name, 'linux')],
+    systems,
     power: { on: { method: 'none', script: null }, off: { method: 'ssh', script: null } },
     hardware: { cpu: '', ram: '', gpu: '', disks: '' },
     note: '',
@@ -50,6 +52,13 @@ function example(part: Partial<DeviceView> & Pick<DeviceView, 'id' | 'name' | 'r
     isHost: false,
     state: 'up',
     runningSystemId: null,
+    systemStates: Object.fromEntries(
+      systems.map(({ id }) => {
+        if (state === 'checking') return [id, 'checking'];
+        if (state !== 'up') return [id, 'off'];
+        return [id, id === part.runningSystemId || systems.length === 1 ? 'active' : 'inactive'];
+      }),
+    ),
     lastCheckAt: ago(12),
     nextCheckAt: null,
     canWake: part.power?.on.method === 'wol',
@@ -222,7 +231,6 @@ function Row({ device, ...props }: RowProps) {
       open={open}
       onToggle={() => setOpen(!open)}
       onTurnOn={refuse}
-      saveSchedule={wait}
     />
   );
 }
