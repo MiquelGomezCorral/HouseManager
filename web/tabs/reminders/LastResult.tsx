@@ -1,9 +1,9 @@
 // What the last send of a saved reminder did, and the request of "Send now".
 import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
 import { useState } from 'react';
-import type { ReminderView } from '../../../server/reminders-types.ts';
-import { type RequestError, send, useBackOnline } from '../../api.ts';
-import { cx } from '../../ui/cx.ts';
+import type { ReminderView } from '@/server/reminders-types.ts';
+import { type RequestError, send, useBackOnline } from '@/web/functions/api.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { opensPage, ResultMark, RESULTS, resultOf } from './ReminderRow.tsx';
 import { whenWords } from './words.ts';
 

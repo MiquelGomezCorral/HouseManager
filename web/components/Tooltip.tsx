@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { buttonShape, offLook } from './Button.tsx';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 /**
  * Plain text that explains itself on hover, on focus and on a tap. Escape hides it.

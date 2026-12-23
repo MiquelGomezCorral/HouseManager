@@ -1,4 +1,4 @@
-// The shell of a form on its own page: the title, the section index at the left (a menu on a
+// The frame of a form on its own page: the title, the section index at the left (a menu on a
 // phone), the groups at the right and a footer that stays at the bottom of the window. The title
 // and the index stay under the top bar while the groups scroll.
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
@@ -6,7 +6,7 @@ import { ListIcon } from '@phosphor-icons/react/List';
 import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react';
 import { Button } from './Button.tsx';
 import { DiscardDialog } from './DiscardDialog.tsx';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { MenuButton } from './MenuButton.tsx';
 
 export type PageSection = {
@@ -100,7 +100,7 @@ export function FormPage(props: {
     requestAnimationFrame(() => {
       target.focus({ preventScroll: true });
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      // It lands under the title row: styles.css gives the groups that margin.
+      // It lands under the title row: globals.css gives the groups that margin.
       target.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
     });
   }

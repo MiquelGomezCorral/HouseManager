@@ -3,9 +3,9 @@ import { Select } from '@base-ui/react/select';
 import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
 import { CheckIcon } from '@phosphor-icons/react/Check';
 import { type ComponentProps, useState } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { controlClass, Field, type FieldText } from './Field.tsx';
-import { listEntry, listGrid, listLayer, listPanel } from './listLook.ts';
+import { listEntry, listGrid, listLayer, listPanel } from '@/web/constants/listLook.ts';
 
 export function SelectField({
   label,

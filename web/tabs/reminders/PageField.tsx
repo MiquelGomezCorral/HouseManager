@@ -1,8 +1,8 @@
 // The Notion page of a reminder: a pasted link or ID, looked up so its title can be checked.
 import { useEffect, useState } from 'react';
-import { type Page, parsePageRef } from '../../../server/notion.ts';
-import { cx } from '../../ui/cx.ts';
-import { TextField } from '../../ui/Field.tsx';
+import { type Page, parsePageRef } from '@/server/notion.ts';
+import { cx } from '@/web/functions/cx.ts';
+import { TextField } from '@/web/components/Field.tsx';
 
 const WAIT_MS = 400;
 

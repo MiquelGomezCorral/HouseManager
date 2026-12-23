@@ -1,14 +1,14 @@
 // The Notion connection as the tab shows it: the key, who is notified, and forgetting the key.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import type { NotionView } from '../../../server/reminders-types.ts';
-import { send } from '../../api.ts';
-import { Button } from '../../ui/Button.tsx';
-import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { DiscardDialog } from '../../ui/DiscardDialog.tsx';
-import { Dialog } from '../../ui/Dialog.tsx';
-import { TextField } from '../../ui/Field.tsx';
-import { SelectField } from '../../ui/Select.tsx';
-import { useDiscard } from '../../ui/useDiscard.ts';
+import type { NotionView } from '@/server/reminders-types.ts';
+import { send } from '@/web/functions/api.ts';
+import { Button } from '@/web/components/Button.tsx';
+import { ConfirmDialog } from '@/web/components/ConfirmDialog.tsx';
+import { DiscardDialog } from '@/web/components/DiscardDialog.tsx';
+import { Dialog } from '@/web/components/Dialog.tsx';
+import { TextField } from '@/web/components/Field.tsx';
+import { SelectField } from '@/web/components/Select.tsx';
+import { useDiscard } from '@/web/functions/useDiscard.ts';
 
 /** One change of the connection: busy, its refusal, and what to do when it worked. */
 function useChange(method: 'PUT' | 'DELETE', done?: () => void) {

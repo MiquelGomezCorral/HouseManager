@@ -22,20 +22,20 @@ import {
   OS,
   SYSTEM_OS,
   systemField,
-} from '../../../server/devices-types.ts';
-import { read, send } from '../../api.ts';
-import { closePage } from '../../app/useRoute.ts';
-import { AutocompleteField, type Suggestion } from '../../ui/Autocomplete.tsx';
-import { Button } from '../../ui/Button.tsx';
-import { Chip } from '../../ui/Chip.tsx';
-import { cx } from '../../ui/cx.ts';
-import { TextAreaField, TextField } from '../../ui/Field.tsx';
-import { fieldGrid, footerButtons, FormPage, Group, type PageSection } from '../../ui/FormPage.tsx';
-import { Segmented } from '../../ui/Segmented.tsx';
-import { SelectField } from '../../ui/Select.tsx';
-import { SortableList, sortableGutter } from '../../ui/SortableList.tsx';
-import { StatusDot } from '../../ui/Status.tsx';
-import { useDiscard } from '../../ui/useDiscard.ts';
+} from '@/server/devices-types.ts';
+import { read, send } from '@/web/functions/api.ts';
+import { closePage } from '@/web/functions/useRoute.ts';
+import { AutocompleteField, type Suggestion } from '@/web/components/Autocomplete.tsx';
+import { Button } from '@/web/components/Button.tsx';
+import { Chip } from '@/web/components/Chip.tsx';
+import { cx } from '@/web/functions/cx.ts';
+import { TextAreaField, TextField } from '@/web/components/Field.tsx';
+import { fieldGrid, footerButtons, FormPage, Group, type PageSection } from '@/web/components/FormPage.tsx';
+import { Segmented } from '@/web/components/Segmented.tsx';
+import { SelectField } from '@/web/components/Select.tsx';
+import { SortableList, sortableGutter } from '@/web/components/SortableList.tsx';
+import { StatusDot } from '@/web/components/Status.tsx';
+import { useDiscard } from '@/web/functions/useDiscard.ts';
 import { type Power, PowerFields } from './PowerFields.tsx';
 import { PowerSchedule } from './PowerSchedule.tsx';
 import { RemoveDevice } from './RemoveDevice.tsx';

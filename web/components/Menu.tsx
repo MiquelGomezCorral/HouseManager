@@ -1,5 +1,5 @@
 import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, type ToggleEvent, useRef } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 export type MenuItem = {
   label: string;

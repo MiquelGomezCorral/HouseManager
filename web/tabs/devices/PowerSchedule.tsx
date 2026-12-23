@@ -1,11 +1,11 @@
 // The power schedule of a device (P19, P30), edited on its page, and the record of an action.
 import { type KeyboardEvent, useState } from 'react';
-import { bootTargets, type Device, type DeviceView, type PowerRun, systemName } from '../../../server/devices-types.ts';
-import { cx } from '../../ui/cx.ts';
-import { TimeField } from '../../ui/Field.tsx';
-import { Segmented } from '../../ui/Segmented.tsx';
-import { Switch } from '../../ui/Switch.tsx';
-import { DAYS, WeekdayPicker } from '../../ui/WeekdayPicker.tsx';
+import { bootTargets, type Device, type DeviceView, type PowerRun, systemName } from '@/server/devices-types.ts';
+import { cx } from '@/web/functions/cx.ts';
+import { TimeField } from '@/web/components/Field.tsx';
+import { Segmented } from '@/web/components/Segmented.tsx';
+import { Switch } from '@/web/components/Switch.tsx';
+import { DAYS, WeekdayPicker } from '@/web/components/WeekdayPicker.tsx';
 import { ACTIONS, duration } from './words.ts';
 
 type Schedule = Device['schedule'];

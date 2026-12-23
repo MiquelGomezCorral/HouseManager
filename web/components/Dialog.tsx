@@ -3,7 +3,7 @@ import { XIcon } from '@phosphor-icons/react/X';
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Banner } from './Banner.tsx';
 import { Button } from './Button.tsx';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 /** Whether the pointer is off the dialog's box: on its backdrop, whose events the dialog gets. */
 function isOutside(event: { currentTarget: Element; target: EventTarget; clientX: number; clientY: number }) {

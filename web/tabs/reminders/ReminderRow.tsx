@@ -1,12 +1,12 @@
 // The one reminder row of the tab.
 import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
-import type { ReminderRun } from '../../../server/reminders-types.ts';
-import { Banner } from '../../ui/Banner.tsx';
-import { Button } from '../../ui/Button.tsx';
-import { cx } from '../../ui/cx.ts';
-import { ListRow } from '../../ui/List.tsx';
-import { StatusDot } from '../../ui/Status.tsx';
-import { Switch } from '../../ui/Switch.tsx';
+import type { ReminderRun } from '@/server/reminders-types.ts';
+import { Banner } from '@/web/components/Banner.tsx';
+import { Button } from '@/web/components/Button.tsx';
+import { cx } from '@/web/functions/cx.ts';
+import { ListRow } from '@/web/components/List.tsx';
+import { StatusDot } from '@/web/components/Status.tsx';
+import { Switch } from '@/web/components/Switch.tsx';
 
 export const RESULTS = {
   sent: { word: 'Sent', color: undefined },

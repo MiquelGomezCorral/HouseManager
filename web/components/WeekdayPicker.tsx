@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { FieldNote, labelLook, Required } from './Field.tsx';
 import { segment, segmentGroup } from './Segmented.tsx';
 

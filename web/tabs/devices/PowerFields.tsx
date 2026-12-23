@@ -1,6 +1,6 @@
 // The two power selects of the device form, each with its script list when "Script" is chosen.
-import { FIELD } from '../../../server/devices-types.ts';
-import { SelectField } from '../../ui/Select.tsx';
+import { FIELD } from '@/server/devices-types.ts';
+import { SelectField } from '@/web/components/Select.tsx';
 
 export type Power = { on: string; off: string; onScript: string; offScript: string };
 

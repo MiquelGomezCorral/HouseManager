@@ -2,10 +2,10 @@
 import { CircleNotchIcon } from '@phosphor-icons/react/CircleNotch';
 import { EyeIcon } from '@phosphor-icons/react/Eye';
 import { PowerIcon } from '@phosphor-icons/react/Power';
-import { bootTargets, type DeviceView, systemName } from '../../../server/devices-types.ts';
-import { Button } from '../../ui/Button.tsx';
-import { SplitButton } from '../../ui/SplitButton.tsx';
-import { Tooltip } from '../../ui/Tooltip.tsx';
+import { bootTargets, type DeviceView, systemName } from '@/server/devices-types.ts';
+import { Button } from '@/web/components/Button.tsx';
+import { SplitButton } from '@/web/components/SplitButton.tsx';
+import { Tooltip } from '@/web/components/Tooltip.tsx';
 
 /** On a phone the word alone: the column is narrow. */
 const power = <PowerIcon className="@max-[32.25rem]:hidden" />;

@@ -1,6 +1,6 @@
 // The last 24 hours (P13, P30): one strip per route, each minute answered, failed or not checked.
 import { Fragment, useId } from 'react';
-import { cx } from '../../ui/cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { summary } from './words.ts';
 
 const DAY = 86_400_000;

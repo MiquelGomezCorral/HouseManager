@@ -1,5 +1,5 @@
 // The one look of a list that opens under a field, so the dropdown and the network list match.
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 /** Over the sticky top bar and a form page's footer. */
 export const listLayer = 'z-30 outline-hidden';

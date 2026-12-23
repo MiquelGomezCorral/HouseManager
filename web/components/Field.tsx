@@ -1,7 +1,7 @@
 // Labelled inputs. A hint and an error share one line, so an error moves nothing under a hint.
 import { WarningIcon } from '@phosphor-icons/react/Warning';
 import { type ComponentProps, type MouseEventHandler, type ReactNode, useId } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 export type FieldText = {
   label: string;

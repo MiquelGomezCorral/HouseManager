@@ -6,8 +6,8 @@ import {
   type PowerRun,
   type RouteStatus,
   systemName,
-} from '../../../server/devices-types.ts';
-import { weekdayWords } from '../reminders/words.ts';
+} from '@/server/devices-types.ts';
+import { weekdayWords } from '@/web/tabs/reminders/words.ts';
 
 export const KINDS: Record<Device['kind'], { label: string; noun: string }> = {
   pc: { label: 'PC', noun: 'PC' },

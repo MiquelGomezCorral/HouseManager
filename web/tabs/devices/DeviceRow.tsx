@@ -16,13 +16,13 @@ import {
   type RouteStatus,
   type SystemState,
   systemName,
-} from '../../../server/devices-types.ts';
-import { Banner } from '../../ui/Banner.tsx';
-import { Chip } from '../../ui/Chip.tsx';
-import { cx } from '../../ui/cx.ts';
-import { ListRow, RowToggle } from '../../ui/List.tsx';
-import { MenuButton } from '../../ui/MenuButton.tsx';
-import { IconTile, type Status, StatusDot } from '../../ui/Status.tsx';
+} from '@/server/devices-types.ts';
+import { Banner } from '@/web/components/Banner.tsx';
+import { Chip } from '@/web/components/Chip.tsx';
+import { cx } from '@/web/functions/cx.ts';
+import { ListRow, RowToggle } from '@/web/components/List.tsx';
+import { MenuButton } from '@/web/components/MenuButton.tsx';
+import { IconTile, type Status, StatusDot } from '@/web/components/Status.tsx';
 import { PowerControl } from './PowerControl.tsx';
 import { LastRun, nextLine } from './PowerSchedule.tsx';
 import { RouteChart } from './RouteChart.tsx';

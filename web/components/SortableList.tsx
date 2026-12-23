@@ -18,7 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { DotsSixVerticalIcon } from '@phosphor-icons/react/DotsSixVertical';
 import type { ReactNode } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 

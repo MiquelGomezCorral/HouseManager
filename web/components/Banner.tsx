@@ -2,7 +2,7 @@ import { ArrowSquareOutIcon } from '@phosphor-icons/react/ArrowSquareOut';
 import { InfoIcon } from '@phosphor-icons/react/Info';
 import { XCircleIcon } from '@phosphor-icons/react/XCircle';
 import type { ReactNode } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 const tones = {
   danger: { colors: 'bg-down-soft text-down-text', Icon: XCircleIcon, weight: 'fill' },

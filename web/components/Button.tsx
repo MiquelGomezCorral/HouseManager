@@ -1,6 +1,6 @@
 import { CircleNotchIcon } from '@phosphor-icons/react/CircleNotch';
 import type { ComponentProps, ReactNode } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 const variants = {
   primary: 'border-transparent [--fill:var(--color-accent)] text-on-accent',

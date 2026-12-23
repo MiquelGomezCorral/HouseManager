@@ -1,6 +1,6 @@
 // How a schedule and a moment are written: English, a 24-hour clock, and the house's time zone
 // whatever the browser's is.
-import type { ReminderSchedule } from '../../../server/reminders-types.ts';
+import type { ReminderSchedule } from '@/server/reminders-types.ts';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const timeZone = 'Europe/Madrid';

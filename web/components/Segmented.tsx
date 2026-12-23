@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { FieldNote, labelLook } from './Field.tsx';
 
 // Shared with the weekday picker.

@@ -1,6 +1,6 @@
 // State marks. Each state has its own shape, so none depends on colour alone.
 import type { ReactNode } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 const spinner = 'animate-spin rounded-full border-[2.5px] border-info-mark border-r-transparent bg-surface';
 

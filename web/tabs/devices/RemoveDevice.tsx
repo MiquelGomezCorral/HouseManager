@@ -1,6 +1,6 @@
 import { TrashIcon } from '@phosphor-icons/react/Trash';
 import { useState } from 'react';
-import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { ConfirmDialog } from '@/web/components/ConfirmDialog.tsx';
 
 /** Asks before a device is removed. Mount it to open it. */
 export function RemoveDevice(props: {

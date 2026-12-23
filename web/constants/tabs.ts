@@ -2,9 +2,9 @@
 import { BellIcon } from '@phosphor-icons/react/Bell';
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
 import type { ComponentType } from 'react';
-import type { AppState } from '../../server/routes.ts';
-import { DevicesTab } from '../tabs/devices/DevicesTab.tsx';
-import { RemindersTab } from '../tabs/reminders/RemindersTab.tsx';
+import type { AppState } from '@/server/routes.ts';
+import { DevicesTab } from '@/web/tabs/devices/DevicesTab.tsx';
+import { RemindersTab } from '@/web/tabs/reminders/RemindersTab.tsx';
 
 /**
  * `state` is null until the first answer arrives. For `now`, see Poll in api.ts. `path` is what

@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
-import type { AppState } from '../server/routes.ts';
+import type { AppState } from '@/server/routes.ts';
 
 const EVERY_MS = 10_000;
 

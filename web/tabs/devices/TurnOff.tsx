@@ -1,7 +1,7 @@
 import { PowerIcon } from '@phosphor-icons/react/Power';
 import { useState } from 'react';
-import type { DeviceView } from '../../../server/devices-types.ts';
-import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import type { DeviceView } from '@/server/devices-types.ts';
+import { ConfirmDialog } from '@/web/components/ConfirmDialog.tsx';
 
 function consequence(device: DeviceView): string {
   if (device.isHost) {

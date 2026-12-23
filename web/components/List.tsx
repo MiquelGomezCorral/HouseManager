@@ -1,7 +1,7 @@
-// One list is one container. A row is a grid (see styles.css) that folds with the list's width.
+// One list is one container. A row is a grid (see styles/globals.css) that folds with the list's width.
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
 import { type ReactNode, useEffect, useState } from 'react';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 
 export const List = ({ label, children }: { label: string; children: ReactNode }) => (
   <ul aria-label={label} className="list rounded-card border border-border bg-surface shadow-card">

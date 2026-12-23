@@ -4,9 +4,9 @@ import { CaretDownIcon } from '@phosphor-icons/react/CaretDown';
 import { CheckIcon } from '@phosphor-icons/react/Check';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { Button } from './Button.tsx';
-import { cx } from './cx.ts';
+import { cx } from '@/web/functions/cx.ts';
 import { controlClass, Field, type FieldText } from './Field.tsx';
-import { listEntry, listGrid, listLayer, listPanel, listSurface, tile, tileGrid, tileRow } from './listLook.ts';
+import { listEntry, listGrid, listLayer, listPanel, listSurface, tile, tileGrid, tileRow } from '@/web/constants/listLook.ts';
 
 export type Suggestion = {
   /** What picking it puts in the field, and the entry's first word. */

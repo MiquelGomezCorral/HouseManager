@@ -2,16 +2,16 @@
 import { ArrowLeftIcon } from '@phosphor-icons/react/ArrowLeft';
 import { HouseIcon } from '@phosphor-icons/react/House';
 import { useEffect } from 'react';
-import { useAppState } from '../api.ts';
-import { Banner } from '../ui/Banner.tsx';
-import { cx } from '../ui/cx.ts';
-import { tabs } from './tabs.ts';
-import { ThemeSwitch } from './ThemeSwitch.tsx';
-import { closePage, useRoute } from './useRoute.ts';
+import { useAppState } from '@/web/functions/api.ts';
+import { Banner } from '@/web/components/Banner.tsx';
+import { cx } from '@/web/functions/cx.ts';
+import { tabs } from '@/web/constants/tabs.ts';
+import { ThemeSwitch } from '@/web/components/ThemeSwitch.tsx';
+import { closePage, useRoute } from '@/web/functions/useRoute.ts';
 
 const brand = 'flex items-center gap-2 text-brand font-heavy max-sm:min-h-10';
 
-export function Shell() {
+export function App() {
   const { tab, path } = useRoute();
   const onPage = path.length > 0;
   const { state, unreachable, now } = useAppState();

@@ -1,7 +1,7 @@
 // Hash routing: "#/reminders" shows a tab, "#/reminders/new" a page under it. An unknown tab
 // goes to the first one.
 import { useEffect, useSyncExternalStore } from 'react';
-import { type Tab, tabs } from './tabs.ts';
+import { type Tab, tabs } from '@/web/constants/tabs.ts';
 
 /** The address before this one, for closePage(); null before the first change. */
 let previous: string | null = null;
