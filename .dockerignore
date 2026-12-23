@@ -1,0 +1,5 @@
+# The image takes these three and nothing else.
+*
+!package.json
+!server
+!web-dist

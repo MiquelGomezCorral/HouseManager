@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "id": "d_x1",
+      "name": "tower",
+      "kind": "pc",
+      "lanIp": "192.0.2.10",
+      "mac": "02:00:00:00:00:01",
+      "systems": [
+        {
+          "id": "s_a",
+          "label": "Ubuntu",
+          "address": "tower-linux",
+          "os": "linux",
+          "sshUser": "me",
+          "sshPort": 22,
+          "bootEntry": null
+        }
+      ],
+      "power": {
+        "on": { "method": "wol", "script": null },
+        "off": { "method": "ssh", "script": null }
+      },
+      "hardware": { "cpu": "", "ram": "", "gpu": "", "disks": "" },
+      "note": "",
+      "schedule": {
+        "on": { "enabled": false, "time": "08:00", "days": [1, 2, 3, 4, 5], "systemId": "s_a" },
+        "off": { "enabled": false, "time": "23:30", "days": [1, 2, 3, 4, 5, 6, 7] }
+      }
+    }
+  ],
+  "reminders": [
+    {
+      "id": "r_p1",
+      "name": "Water the fern",
+      "pageId": "0123456789abcdef0123456789abcdef",
+      "pageTitle": "Fern",
+      "pageUrl": "https://www.notion.so/0123456789abcdef0123456789abcdef",
+      "message": "Time to water the fern.",
+      "enabled": true,
+      "schedule": { "kind": "weekdays", "days": [1, 4], "time": "09:00" },
+      "activeSince": "2026-12-23T08:00:00Z"
+    }
+  ],
+  "notion": { "workspaceName": "", "notifyUserId": "", "notifyUserName": "" }
+}

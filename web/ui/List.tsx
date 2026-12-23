@@ -1,0 +1,76 @@
+// One list is one container. A row is a grid (see styles.css) that folds with the list's width.
+import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
+import type { ReactNode } from 'react';
+import { cx } from './cx.ts';
+
+export const List = ({ label, children }: { label: string; children: ReactNode }) => (
+  <ul aria-label={label} className="list rounded-card border border-border bg-surface shadow-card">
+    {children}
+  </ul>
+);
+
+export function ListRow(props: {
+  /** Far left: the row's expander or its on/off switch. */
+  lead: ReactNode;
+  /** The icon tile. A row with one has the device columns, otherwise the reminder columns. */
+  mark?: ReactNode;
+  title: string;
+  chip?: ReactNode;
+  description: ReactNode;
+  detail: ReactNode;
+  action: ReactNode;
+  /** Full-width content under the row, such as a warning or the opened panel. */
+  children?: ReactNode;
+}) {
+  return (
+    <li>
+      <div className={cx('row', props.mark ? 'row-device' : 'row-reminder')}>
+        <div className="[grid-area:lead]">{props.lead}</div>
+        {/* The tile is drawn over the expander's hit area, so it lets the click through. */}
+        {props.mark && <div className="pointer-events-none [grid-area:mark]">{props.mark}</div>}
+        <div className="min-w-0 [grid-area:text]">
+          <div className="flex min-w-0 items-center gap-1.75">
+            <h2 className="truncate text-title font-bold" title={props.title}>
+              {props.title}
+            </h2>
+            {props.chip}
+          </div>
+          {/* Clips sideways only, so a link here can have a taller touch area. */}
+          <div className="overflow-x-clip text-ellipsis whitespace-nowrap text-small text-muted">{props.description}</div>
+        </div>
+        <div data-part="detail" className="min-w-0 [grid-area:detail]">
+          {props.detail}
+        </div>
+        {/* Above the expander's hit area, which covers the rest of the row. */}
+        <div data-part="action" className="flex justify-end *:relative *:z-10 [grid-area:action]">
+          {props.action}
+        </div>
+      </div>
+      {props.children}
+    </li>
+  );
+}
+
+/** The chevron of an expandable row. Its hit area is the whole row. */
+export function RowToggle(props: {
+  open: boolean;
+  onToggle: () => void;
+  label: string;
+  controls: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={props.label}
+      aria-expanded={props.open}
+      aria-controls={props.controls}
+      onClick={props.onToggle}
+      className="grid h-control w-6 place-items-center text-muted after:absolute after:inset-0 after:rounded-[11px] focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
+    >
+      <CaretRightIcon
+        aria-hidden
+        className={cx('size-4.25 transition-transform', props.open && 'rotate-90')}
+      />
+    </button>
+  );
+}

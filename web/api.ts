@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import type { AppState } from '../server/routes.ts';
+
+const EVERY_MS = 10_000;
+
+/** The last state received stays while the server cannot be reached. */
+export type Poll = { state: AppState | null; unreachable: boolean };
+
+/** Set by the running poll, so that a change shows without waiting for the next round. */
+let refresh = () => {};
+
+/**
+ * A request that changes something. Resolves with the server's answer; otherwise throws an
+ * Error whose message can be shown. The state is fetched again either way.
+ */
+export async function send<T = unknown>(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  try {
+    const response = await fetch(path, {
+      method,
+      // The server refuses a change without it, body or not.
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch(() => {
+      throw new Error('The server cannot be reached.');
+    });
+    const answer = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(answer?.error?.message ?? `The server answered ${response.status}.`);
+    return answer as T;
+  } finally {
+    refresh();
+  }
+}
+
+/**
+ * GET /api/state every 10 s while the page is visible, at once when it becomes visible,
+ * not at all while it is hidden, never two requests at a time. After send() it runs again,
+ * once more if a request is already in flight, as that one may hold the old state.
+ */
+export function useAppState(): Poll {
+  const [poll, setPoll] = useState<Poll>({ state: null, unreachable: false });
+
+  useEffect(() => {
+    let timer: number | undefined;
+    let running = false;
+    let again = false;
+    let stopped = false;
+
+    async function load() {
+      window.clearTimeout(timer);
+      if (running || stopped || document.visibilityState !== 'visible') return;
+      running = true;
+      again = false;
+      try {
+        const response = await fetch('/api/state', { signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const state = (await response.json()) as AppState;
+        if (!stopped) setPoll({ state, unreachable: false });
+      } catch {
+        if (!stopped) setPoll((last) => ({ state: last.state, unreachable: true }));
+      }
+      running = false;
+      if (again) return load();
+      if (!stopped && document.visibilityState === 'visible') {
+        timer = window.setTimeout(load, EVERY_MS);
+      }
+    }
+
+    document.addEventListener('visibilitychange', load);
+    refresh = () => {
+      again = true;
+      void load();
+    };
+    void load();
+    return () => {
+      stopped = true;
+      refresh = () => {};
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, []);
+
+  return poll;
+}

@@ -1,0 +1,28 @@
+name: housemanager
+
+services:
+  app:
+    build: .
+    # Home network and tailnet addresses must be reachable as the host sees them.
+    network_mode: host
+    user: '1000:1000'
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+    environment:
+      - TZ=Europe/Madrid
+      # Passed through from the shell or .env only when set.
+      - HM_PORT
+      - HM_POWER_DRY_RUN
+      - HM_ALLOWED_HOSTS
+      - HM_WATCH_ROUND_S
+      - HM_WATCH_RETRY_S
+      - HM_WATCH_DOWN_S
+      - HM_START_WINDOW_S
+      - HM_LINE_TTL_S
+    volumes:
+      - ${HM_DATA_DIR:-./data}:/data

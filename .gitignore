@@ -46,3 +46,8 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# HouseManager
+/web-dist/
+/data/*
+!/data/config.example.json

@@ -1,0 +1,215 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('./assets/fonts/source-sans-3-latin.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: block;
+}
+
+/* Sizes are the XS size of the row-options mockup, in real pixels. */
+@theme {
+  --font-sans: 'Source Sans 3', Seravek, Ubuntu, system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-background: light-dark(#f5efe6, #191614);
+  --color-surface: light-dark(#fffcf7, #252120);
+  --color-raised: light-dark(#fffcf7, #2e2927);
+  --color-inset: light-dark(#f3ece1, #1f1c1a);
+  --color-border: light-dark(#e8dece, #3b3431);
+  --color-control-border: light-dark(#94846f, #857a70);
+  --color-ink: light-dark(#2c2520, #f3ede5);
+  --color-muted: light-dark(#665a4f, #bbafa2);
+  --color-accent: light-dark(#0d676b, #7bcfc9);
+  --color-on-accent: light-dark(#ffffff, #062a2b);
+  --color-accent-soft: light-dark(#d9eeea, #1d3c3b);
+  --color-on-accent-soft: light-dark(#09545a, #aee5e0);
+  --color-ok-text: light-dark(#0f7326, #79e08a);
+  --color-ok-mark: light-dark(#17982f, #3fcf55);
+  --color-down-soft: light-dark(#fde5e2, #4a201f);
+  --color-down-text: light-dark(#b3170f, #ffa8a0);
+  --color-down-mark: light-dark(#dc2318, #ff5f56);
+  --color-pending-text: light-dark(#754600, #f4cf82);
+  --color-warn-mark: light-dark(#b36b00, #f5b83d);
+  --color-info-mark: light-dark(#2563c9, #82aaff);
+  --color-danger: light-dark(#bb1d14, #ff8f85);
+  --color-on-danger: light-dark(#ffffff, #3d0905);
+  --color-shadow: light-dark(rgb(90 62 30 / 0.11), rgb(0 0 0 / 0));
+  --color-soft: color-mix(in srgb, var(--color-ink) 8%, var(--color-surface));
+  --color-hover: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+  --color-scrim: light-dark(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.72));
+
+  --text-*: initial;
+  --text-chip: 0.6875rem;
+  --text-chip--line-height: 1.0625rem;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.1875rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-field: 0.875rem;
+  --text-field--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.3125rem;
+  --text-title: 1rem;
+  --text-title--line-height: 1.25rem;
+  --text-heading: 1.1875rem;
+  --text-heading--line-height: 1.5rem;
+  --text-brand: 1.3125rem;
+  --text-brand--line-height: 1.625rem;
+  --text-page: 1.375rem;
+  --text-page--line-height: 1.75rem;
+
+  --font-weight-strong: 650;
+  --font-weight-heavy: 750;
+
+  --spacing-control: 2.125rem; /* 34px: buttons, inputs */
+  --spacing-tap: 2.375rem; /* 38px: tabs, icon tile, dialog buttons */
+  --spacing-row: 4.125rem; /* 66px: a list row */
+
+  --radius-*: initial;
+  --radius-chip: 5px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px var(--color-shadow), 0 12px 28px -20px var(--color-shadow);
+  --shadow-menu: 0 14px 36px -14px rgb(0 0 0 / 0.35);
+  --shadow-dialog: 0 24px 60px -28px rgb(0 0 0 / 0.45);
+
+  --breakpoint-sm: 37.5rem;
+  --container-wrap: 58.0625rem; /* 929px */
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    scrollbar-gutter: stable;
+    /* A focused control scrolls to below the sticky top bar (59 px), not under it. */
+    scroll-padding-top: 67px;
+    scroll-padding-bottom: 8px;
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-ink);
+    font: var(--text-body) / var(--text-body--line-height) var(--font-sans);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled, [aria-disabled='true']),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  /* The page behind a modal dialog must not scroll. */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: var(--color-scrim);
+  }
+}
+
+/* One list is one container; its rows are a grid that folds with the list's width. */
+@layer components {
+  .list {
+    container-type: inline-size;
+  }
+  .list > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+  .list > li:first-child > .row {
+    border-radius: 11px 11px 0 0;
+  }
+  .list > li:last-child > .row:last-child,
+  .list > li:last-child > .row:has(+ [hidden]:last-child) {
+    border-bottom-left-radius: 11px;
+    border-bottom-right-radius: 11px;
+  }
+
+  .row {
+    position: relative;
+    display: grid;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.3125rem;
+    min-height: var(--spacing-row);
+    padding: 0.625rem 0.875rem 0.625rem 0.4375rem;
+  }
+  .row-device {
+    grid-template: 'lead mark text detail action' / 1.5rem auto minmax(0, 1fr) 15.9375rem 7.75rem;
+  }
+  .row-device [data-part='action'] > * {
+    flex-grow: 1;
+  }
+  .row-reminder {
+    grid-template: 'lead text detail action' / 2.5rem minmax(0, 1fr) 11rem auto;
+    padding-left: 0.875rem;
+  }
+  @media (hover: hover) {
+    /* The expander covers its whole row, so hovering the row hovers the button. */
+    .row:has(> * > [aria-expanded]:hover) {
+      background: var(--color-hover);
+    }
+  }
+  @container (max-width: 46.25rem) {
+    .row-device {
+      grid-template:
+        'lead mark text action'
+        '. . detail detail'
+        / 1.5rem auto minmax(0, 1fr) 7.75rem;
+    }
+    .row-device [data-part='detail'] {
+      max-width: 22rem;
+    }
+  }
+  @container (max-width: 32.25rem) {
+    .row {
+      column-gap: 0.5625rem;
+      padding-right: 0.625rem;
+    }
+    .row-device {
+      grid-template:
+        'lead mark text'
+        '. detail detail'
+        '. action action'
+        / 1.5rem auto minmax(0, 1fr);
+    }
+    .row-device [data-part='action'] {
+      justify-self: end;
+      width: 7.75rem;
+    }
+    .row-reminder {
+      grid-template:
+        'lead text text'
+        '. detail action'
+        / 2.5rem minmax(0, 1fr) auto;
+      /* Keeps "Manage" clear of the page link's 40 px touch area. */
+      @media (pointer: coarse) {
+        row-gap: 0.875rem;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

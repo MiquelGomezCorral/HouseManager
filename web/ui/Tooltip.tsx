@@ -1,0 +1,71 @@
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { cx } from './cx.ts';
+
+/** Plain text that explains itself on hover, on focus and on a tap. Escape hides it. */
+export function Tooltip({ text, label, children }: { text: string; label?: string; children: ReactNode }) {
+  const id = useId();
+  const root = useRef<HTMLSpanElement>(null);
+  // Opened by a click: a tap gives no hover and, on iOS, no focus.
+  const [pinned, setPinned] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  // On the document: a hovered or tapped tooltip need not hold the focus.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setPinned(false);
+      // Only while shown, or it would stay hidden at the next hover.
+      if (root.current!.matches(':hover, :focus-within')) setDismissed(true);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!root.current!.contains(event.target as Node)) setPinned(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, []);
+
+  return (
+    <span
+      ref={root}
+      className="group relative inline-flex justify-center"
+      onPointerEnter={() => setDismissed(false)}
+      onPointerLeave={() => setDismissed(false)}
+      onBlur={() => {
+        setPinned(false);
+        setDismissed(false);
+      }}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        aria-describedby={id}
+        onClick={() => {
+          setPinned(!pinned);
+          setDismissed(pinned);
+        }}
+        className="inline-flex min-h-control cursor-help! items-center gap-1.75 rounded-control px-2 text-small whitespace-nowrap text-muted [&>svg]:size-4.25"
+      >
+        {children}
+      </button>
+      {/* The padding bridges the gap, so the pointer can move onto the text. */}
+      <span
+        role="tooltip"
+        id={id}
+        className={cx(
+          'absolute right-0 bottom-full z-20 w-max max-w-52 pb-1.5',
+          pinned ? 'visible' : 'invisible',
+          // Focus from the keyboard only: a click leaves the focus, and its second click closes.
+          !dismissed && 'group-has-focus-visible:visible group-hover:visible',
+        )}
+      >
+        <span className="block rounded-control bg-ink px-2.5 py-1.5 text-meta font-semibold text-background">
+          {text}
+        </span>
+      </span>
+    </span>
+  );
+}
