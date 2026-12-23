@@ -104,7 +104,7 @@ export function DevicesTab({ state, now }: TabProps) {
     <>
       {state?.dryRun && (
         <Banner tone="info" className="mb-3">
-          Power is in dry run: nothing is sent.
+          Dry run: nothing is sent.
         </Banner>
       )}
       {state && devices.length === 0 ? (
