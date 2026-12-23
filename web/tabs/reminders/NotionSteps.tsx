@@ -1,6 +1,5 @@
 // How to set Notion up for reminders: the key, once, and what every page needs.
 import type { ReactNode } from 'react';
-import { Button } from '@/web/components/Button.tsx';
 import { Dialog } from '@/web/components/Dialog.tsx';
 
 const PORTAL = 'https://app.notion.com/developers/connections';
@@ -43,7 +42,7 @@ export function NotionSteps() {
           information.
         </li>
         <li>
-          Copy the <Label>API token</Label> from that tab. It is the key this app asks for.
+          Copy the <Label>API token</Label> from that tab. It is the Notion key this app asks for.
         </li>
       </Steps>
       <Steps title="For every page a reminder writes to">
@@ -63,15 +62,7 @@ export function NotionSteps() {
 
 export function HelpDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog
-      title="Set up Notion"
-      onClose={onClose}
-      footer={
-        <Button variant="primary" size="lg" onClick={onClose}>
-          Close
-        </Button>
-      }
-    >
+    <Dialog title="Set up Notion" onClose={onClose}>
       <NotionSteps />
     </Dialog>
   );

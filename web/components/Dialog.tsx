@@ -27,7 +27,8 @@ export function Dialog(props: {
   roomy?: boolean;
   /** An action is running and its answer closes the dialog: onClose() is not called meanwhile. */
   busy?: boolean;
-  footer: ReactNode;
+  /** The buttons at the bottom. Without them only the X closes it, as for a text to read. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -107,24 +108,31 @@ export function Dialog(props: {
       </div>
       <div className="min-h-0 grow scroll-py-2 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {/* The scrollbar's room comes out of the right padding, so both edges stay in line. */}
-        <div className="ps-5 pe-[max(0px,1.25rem-(100cqw-100%))] pb-3 max-sm:ps-4 max-sm:pe-[max(0px,1rem-(100cqw-100%))]">
+        <div
+          className={cx(
+            'ps-5 pe-[max(0px,1.25rem-(100cqw-100%))] max-sm:ps-4 max-sm:pe-[max(0px,1rem-(100cqw-100%))]',
+            props.footer === undefined ? 'pb-5 max-sm:pb-4' : 'pb-3',
+          )}
+        >
           {props.children}
         </div>
       </div>
       {/* The line above the buttons is for forms only. */}
-      <div className="shrink-0 border-border px-5 pt-3.5 pb-5 in-[dialog:has(form)]:border-t max-sm:px-4 max-sm:pb-4">
-        <div className={cx(props.roomy && 'mb-2.5 min-h-[1lh] text-small')}>
-          {/* Always there, so a screen reader announces the refusal when it comes. */}
-          <div role="alert">
-            {props.error && (
-              <Banner role="none" className="mb-2.5">
-                {props.error}
-              </Banner>
-            )}
+      {props.footer !== undefined && (
+        <div className="shrink-0 border-border px-5 pt-3.5 pb-5 in-[dialog:has(form)]:border-t max-sm:px-4 max-sm:pb-4">
+          <div className={cx(props.roomy && 'mb-2.5 min-h-[1lh] text-small')}>
+            {/* Always there, so a screen reader announces the refusal when it comes. */}
+            <div role="alert">
+              {props.error && (
+                <Banner role="none" className="mb-2.5">
+                  {props.error}
+                </Banner>
+              )}
+            </div>
           </div>
+          <div className="flex justify-end gap-2 max-sm:*:flex-1">{props.footer}</div>
         </div>
-        <div className="flex justify-end gap-2 max-sm:*:flex-1">{props.footer}</div>
-      </div>
+      )}
     </dialog>
   );
 }

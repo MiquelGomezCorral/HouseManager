@@ -44,7 +44,7 @@ function KeyField(props: {
 }) {
   return (
     <TextField
-      label="Integration key"
+      label="Notion key"
       type="password"
       name="notion-key"
       // Not a sign-in: this keeps password managers from filling a saved password in.
@@ -52,8 +52,8 @@ function KeyField(props: {
       autoCapitalize="none"
       autoCorrect="off"
       spellCheck={false}
-      placeholder="Paste the integration key…"
-      hint="The API token of your Notion connection."
+      placeholder="Paste the key…"
+      hint="Notion calls it the API token."
       error={props.error}
       value={props.value}
       onChange={(event) => props.onChange(event.target.value)}
