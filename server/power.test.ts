@@ -21,6 +21,9 @@ test('the turn-off command of Linux, Windows and macOS, with every ssh option', 
   assert.ok(windows.endsWith('-p 22 labuser@lab-linux.invalid "shutdown /s /t 0"'), windows);
   const mac = line(sshArgs(system, offCommand('macos')));
   assert.ok(mac.endsWith('labuser@lab-linux.invalid "sudo shutdown -h now"'), mac);
+  for (const os of ['ios', 'android'] as const) {
+    assert.throws(() => offCommand(os), /A phone cannot be turned off over SSH/, os);
+  }
 });
 
 test('the boot command reboots into the entry only on a machine that just started', () => {

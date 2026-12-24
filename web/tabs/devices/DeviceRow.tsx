@@ -1,6 +1,7 @@
 // One device: its row and what the row opens.
 import { CpuIcon } from '@phosphor-icons/react/Cpu';
 import { DesktopTowerIcon } from '@phosphor-icons/react/DesktopTower';
+import { DeviceMobileIcon } from '@phosphor-icons/react/DeviceMobile';
 import { DevicesIcon } from '@phosphor-icons/react/Devices';
 import { DotsThreeIcon } from '@phosphor-icons/react/DotsThree';
 import { HardDriveIcon } from '@phosphor-icons/react/HardDrive';
@@ -28,6 +29,7 @@ const ICONS = {
   nas: HardDriveIcon,
   laptop: LaptopIcon,
   pi: CpuIcon,
+  phone: DeviceMobileIcon,
   other: DevicesIcon,
 };
 

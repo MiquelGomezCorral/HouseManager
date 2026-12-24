@@ -17,6 +17,7 @@ export const KINDS: Record<Device['kind'], { label: string; noun: string }> = {
   nas: { label: 'NAS', noun: 'NAS' },
   laptop: { label: 'Laptop', noun: 'laptop' },
   pi: { label: 'Raspberry Pi', noun: 'Raspberry Pi' },
+  phone: { label: 'Phone', noun: 'phone' },
   other: { label: 'Other', noun: 'device' },
 };
 
@@ -45,7 +46,10 @@ export function describe(device: DeviceView, now: number): string {
   let prefix = only === 'linux' ? '' : `${OS[only]} `;
   if (count === 2) prefix = 'Dual-boot ';
   else if (count > 2) prefix = 'Multi-boot ';
-  const kind = prefix + noun;
+  // A prefix brings its own capitals, as "iOS" and "macOS" do.
+  let title = prefix ? prefix + noun : noun[0].toUpperCase() + noun.slice(1);
+  // A phone names its one system after its kind: "Phone · Android".
+  if (device.kind === 'phone' && count === 1) title = `${KINDS.phone.label} · ${OS[device.systems[0].os]}`;
 
   const answered = Math.max(0, ...device.routes.map((route) => Date.parse(route.lastOkAt ?? '') || 0));
   const running = device.systems.find((system) => system.id === device.runningSystemId);
@@ -55,8 +59,7 @@ export function describe(device: DeviceView, now: number): string {
     starting: 'starting',
     checking: 'checking',
   }[device.state];
-  const sentence = kind[0].toUpperCase() + kind.slice(1);
-  return state ? `${sentence} · ${state}` : sentence;
+  return state ? `${title} · ${state}` : title;
 }
 
 export const DOTS: Record<RouteStatus, Status> = {

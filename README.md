@@ -101,8 +101,10 @@ Each device has its own way to be turned on and off, chosen on its page:
   Linux system, also needs it for `grub-reboot` and `reboot`.
 - **Script:** a file from [`power-scripts/`](power-scripts/README.md), which says how to add one.
 
-A device has one or more operating systems (Linux, Windows or macOS), and one of them is the
-default. macOS is untested on a real machine.
+A device has one or more operating systems (Linux, Windows, macOS, iOS or Android), and one of
+them is the default. macOS is untested on a real machine.
+
+A phone (iOS or Android) can only be watched or driven by a script: it cannot be turned off over SSH.
 
 The host, the machine the app runs on, can only be turned off.
 

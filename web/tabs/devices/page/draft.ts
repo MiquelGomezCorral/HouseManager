@@ -5,6 +5,7 @@ import {
   deviceProblems,
   type DeviceView,
   FIELD,
+  isPhoneOs,
   OS,
   systemField,
 } from '@/server/devices-types.ts';
@@ -84,15 +85,19 @@ export function inputOf(draft: Draft): DeviceInput {
     kind: draft.kind,
     lanIp: optional(draft.lanIp),
     mac: optional(draft.mac),
-    systems: draft.systems.map(({ key: _key, sshPort, ...system }) => ({
-      ...system,
-      label: system.label.trim(),
-      address: system.address.trim(),
-      sshUser: optional(system.sshUser),
-      // Text that is no number becomes NaN, which the check refuses.
-      sshPort: sshPort.trim() ? Number(sshPort) : null,
-      bootEntry: optional(system.bootEntry),
-    })),
+    systems: draft.systems.map(({ key: _key, sshUser, sshPort, bootEntry, ...system }) => {
+      // A phone's SSH fields are hidden, so what was typed there is not sent.
+      const ssh = !isPhoneOs(system.os);
+      return {
+        ...system,
+        label: system.label.trim(),
+        address: system.address.trim(),
+        sshUser: ssh ? optional(sshUser) : null,
+        // Text that is no number becomes NaN, which the check refuses.
+        sshPort: ssh && sshPort.trim() ? Number(sshPort) : null,
+        bootEntry: ssh ? optional(bootEntry) : null,
+      };
+    }),
     power: {
       on: { method: draft.on, script: draft.on === 'script' ? optional(draft.onScript) : null },
       off: { method: draft.off, script: draft.off === 'script' ? optional(draft.offScript) : null },

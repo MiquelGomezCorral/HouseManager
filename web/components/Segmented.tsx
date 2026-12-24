@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react';
+import { useId } from 'react';
 import { cx } from '@/web/functions/cx.ts';
 import { FieldNote, labelLook } from './Field.tsx';
 
@@ -11,7 +11,7 @@ export const segment =
 /** A few exclusive choices side by side: native radios. */
 export function Segmented<T extends string>(props: {
   label: string;
-  options: readonly { value: T; label: string; icon?: ReactNode }[];
+  options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
   error?: string;
@@ -22,10 +22,7 @@ export function Segmented<T extends string>(props: {
       <legend className={labelLook}>{props.label}</legend>
       <div className={cx(segmentGroup, props.error && 'border-down-text')}>
         {props.options.map((option) => (
-          <label
-            key={option.value}
-            className={cx(segment, 'gap-1.5 px-2 max-sm:gap-1 max-sm:px-0.5 [&_svg]:size-4.25 [&_svg]:shrink-0')}
-          >
+          <label key={option.value} className={cx(segment, 'px-2 max-sm:px-0.5')}>
             <input
               type="radio"
               name={id}
@@ -33,7 +30,6 @@ export function Segmented<T extends string>(props: {
               checked={option.value === props.value}
               onChange={() => props.onChange(option.value)}
             />
-            {option.icon}
             <span className="truncate" title={option.label}>
               {option.label}
             </span>

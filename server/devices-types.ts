@@ -18,8 +18,8 @@ import {
   isWeekdays,
 } from './validate.ts';
 
-const KINDS = ['pc', 'server', 'nas', 'laptop', 'pi', 'other'] as const;
-export const SYSTEM_OS = ['linux', 'windows', 'macos'] as const;
+const KINDS = ['pc', 'server', 'nas', 'laptop', 'pi', 'phone', 'other'] as const;
+export const SYSTEM_OS = ['linux', 'windows', 'macos', 'ios', 'android'] as const;
 const ON_METHODS = ['none', 'wol', 'script'] as const;
 const OFF_METHODS = ['none', 'ssh', 'script'] as const;
 const ACTIONS = ['wake', 'off', 'boot'] as const;
@@ -29,7 +29,12 @@ export const OS: Record<(typeof SYSTEM_OS)[number], string> = {
   linux: 'Linux',
   windows: 'Windows',
   macos: 'macOS',
+  ios: 'iOS',
+  android: 'Android',
 };
+
+/** iOS and Android: a phone's systems, which cannot be turned off over SSH. */
+export const isPhoneOs = (os: string) => os === 'ios' || os === 'android';
 
 /** A system goes by its label, or its OS word. Unnamed ones that share the word show their address. */
 export function systemName(system: System, systems: System[]): string {
@@ -197,7 +202,7 @@ export function deviceProblems(
       at(FIELD.address),
       system.address === '' ? 'Enter its Tailscale name or IP.' : 'Use letters, digits, dots and hyphens only.',
     );
-    need(isOneOf(system.os, SYSTEM_OS), at(FIELD.os), 'Choose Linux, Windows or macOS.');
+    need(isOneOf(system.os, SYSTEM_OS), at(FIELD.os), 'Choose Linux, Windows, macOS, iOS or Android.');
     need(
       system.sshUser === null || isSshUser(system.sshUser),
       at(FIELD.sshUser),
@@ -219,8 +224,10 @@ export function deviceProblems(
   need(isHost || on.method !== 'script' || listed(on.script), FIELD.onScript, pick);
   need(off.method !== 'script' || listed(off.script), FIELD.offScript, pick);
   need(isHost || on.method !== 'wol' || input.mac !== null, FIELD.mac, 'Needed for the Wake-on-LAN packet.');
+  const phone = input.systems.some((system) => isPhoneOs(system.os));
+  need(off.method !== 'ssh' || !phone, FIELD.off, 'A phone cannot be turned off over SSH.');
   need(
-    off.method !== 'ssh' || input.systems.some((system) => system.sshUser !== null),
+    off.method !== 'ssh' || phone || input.systems.some((system) => system.sshUser !== null),
     systemField(FIELD.sshUser, 0, count),
     'Needed to turn it off over SSH.',
   );

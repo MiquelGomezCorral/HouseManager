@@ -1,23 +1,32 @@
 // One system of the device page: a bar that names and collapses it, and its fields under it.
+import { AndroidLogoIcon } from '@phosphor-icons/react/AndroidLogo';
 import { AppleLogoIcon } from '@phosphor-icons/react/AppleLogo';
 import { CaretRightIcon } from '@phosphor-icons/react/CaretRight';
+import { DesktopIcon } from '@phosphor-icons/react/Desktop';
+import { DeviceMobileIcon } from '@phosphor-icons/react/DeviceMobile';
 import { LinuxLogoIcon } from '@phosphor-icons/react/LinuxLogo';
 import { TrashIcon } from '@phosphor-icons/react/Trash';
 import { WindowsLogoIcon } from '@phosphor-icons/react/WindowsLogo';
 import type { ReactNode } from 'react';
-import { FIELD, type NetworkView, OS, SYSTEM_OS, systemField } from '@/server/devices-types.ts';
+import { FIELD, isPhoneOs, type NetworkView, OS, SYSTEM_OS, systemField } from '@/server/devices-types.ts';
 import { AutocompleteField, type Suggestion } from '@/web/components/Autocomplete.tsx';
 import { Button } from '@/web/components/Button.tsx';
 import { Chip } from '@/web/components/Chip.tsx';
 import { TextField } from '@/web/components/Field.tsx';
 import { fieldGrid } from '@/web/components/FormPage.tsx';
-import { Segmented } from '@/web/components/Segmented.tsx';
+import { SelectField } from '@/web/components/Select.tsx';
 import { StatusDot } from '@/web/components/Status.tsx';
 import { cx } from '@/web/functions/cx.ts';
 import { boxId, nameOf, type SystemDraft, usesSsh } from './draft.ts';
 import { exact, fieldProps, type FormProps } from './fields.ts';
 
-const OS_ICONS = { linux: <LinuxLogoIcon />, windows: <WindowsLogoIcon />, macos: <AppleLogoIcon /> };
+const OS_LOGOS = {
+  linux: <LinuxLogoIcon />,
+  windows: <WindowsLogoIcon />,
+  macos: <AppleLogoIcon />,
+  ios: <AppleLogoIcon />,
+  android: <AndroidLogoIcon />,
+};
 
 export function SystemBox(
   props: FormProps & {
@@ -40,7 +49,7 @@ export function SystemBox(
   const { draft, errors, set, system, index, handle, shown, setSystem, picked, network } = props;
   const count = draft.systems.length;
   const first = draft.systems[0];
-  const ssh = usesSsh(draft);
+  const ssh = usesSsh(draft) && !isPhoneOs(system.os);
   const { typed, field } = fieldProps(errors);
   const at = (name: string) => systemField(name, index, count);
   const name = nameOf(system);
@@ -90,7 +99,7 @@ export function SystemBox(
             {/* Room for the longest system word, so the chip after it stays put. */}
             <span className="flex max-w-64 min-w-24 items-center gap-2">
               <span aria-hidden className="contents [&_svg]:size-4.25">
-                {OS_ICONS[system.os]}
+                {OS_LOGOS[system.os]}
               </span>
               <span className="truncate" title={name}>
                 {name}
@@ -124,12 +133,19 @@ export function SystemBox(
             label="Name of this system"
             placeholder={OS[system.os]}
           />
-          <Segmented
+          <SelectField
+            {...typed(at(FIELD.os), system.os, (os) => {
+              setSystem(index, { os: os as SystemDraft['os'] });
+              picked([at(FIELD.os)]);
+            })}
             label={FIELD.os}
-            options={SYSTEM_OS.map((os) => ({ value: os, label: OS[os], icon: OS_ICONS[os] }))}
-            value={system.os}
-            onChange={(os) => setSystem(index, { os })}
-            error={errors[at(FIELD.os)]}
+            placeholder="Choose a system…"
+            // The kind of machine, not the brand.
+            options={SYSTEM_OS.map((os) => ({
+              value: os,
+              label: OS[os],
+              icon: isPhoneOs(os) ? <DeviceMobileIcon /> : <DesktopIcon />,
+            }))}
           />
           <AutocompleteField
             {...exact}
