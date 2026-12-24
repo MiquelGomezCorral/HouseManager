@@ -62,7 +62,12 @@ function StripSvg(props: { strip: Strip; failed: boolean; hours: ReturnType<type
             <rect key={run.x} {...run} height={HEIGHT} className="fill-ok-mark stroke-ok-mark" />
           ))}
       </g>
-      {/* They reach over the gap between two strips, so they read as one line. */}
+      {/* The stroke keeps a single failed minute, 0.07% of the width, visible. */}
+      {strip.slots &&
+        runs(strip.slots, '0').map((run) => (
+          <rect key={run.x} {...run} height={HEIGHT} strokeWidth="3" className="fill-down-mark stroke-down-mark" />
+        ))}
+      {/* Drawn last, over the failed marks too. They reach over the gap between two strips, so they read as one line. */}
       {hours.map((line) => (
         <line
           key={line.at}
@@ -74,11 +79,6 @@ function StripSvg(props: { strip: Strip; failed: boolean; hours: ReturnType<type
           className={line.major ? 'stroke-ink/55' : 'stroke-ink/17'}
         />
       ))}
-      {/* The stroke keeps a single failed minute, 0.07% of the width, visible. */}
-      {strip.slots &&
-        runs(strip.slots, '0').map((run) => (
-          <rect key={run.x} {...run} height={HEIGHT} strokeWidth="3" className="fill-down-mark stroke-down-mark" />
-        ))}
     </svg>
   );
 }
