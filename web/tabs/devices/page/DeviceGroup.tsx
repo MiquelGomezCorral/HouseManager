@@ -1,5 +1,5 @@
 // The first group of the device page: the name and the kind.
-import { type DeviceView, FIELD } from '@/server/devices-types.ts';
+import { type DeviceView, FIELD, isPhoneOs } from '@/server/devices-types.ts';
 import { TextField } from '@/web/components/Field.tsx';
 import { fieldGrid, Group } from '@/web/components/FormPage.tsx';
 import { SelectField } from '@/web/components/Select.tsx';
@@ -31,7 +31,11 @@ export function DeviceGroup({
         />
         <SelectField
           {...typed(FIELD.kind, draft.kind, (kind) => {
-            set({ kind });
+            // A phone runs a phone system: Android until iOS is picked.
+            const systems = draft.systems.map((system) =>
+              kind !== 'phone' || isPhoneOs(system.os) ? system : { ...system, os: 'android' as const },
+            );
+            set({ kind, systems });
             picked([FIELD.kind]);
           })}
           label={FIELD.kind}
