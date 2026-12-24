@@ -1,14 +1,17 @@
 // The top bar: the brand, or on a page the way back to its list, then the tabs and the theme.
 import { ArrowLeftIcon } from '@phosphor-icons/react/ArrowLeft';
 import { HouseIcon } from '@phosphor-icons/react/House';
+import type { AppState } from '@/server/routes.ts';
 import { type Tab, tabs } from '@/web/constants/tabs.ts';
 import { cx } from '@/web/functions/cx.ts';
 import { closePage } from '@/web/functions/useRoute.ts';
+import { About } from './About.tsx';
 import { ThemeSwitch } from './ThemeSwitch.tsx';
 
 const brand = 'flex items-center gap-2 text-brand font-heavy max-sm:min-h-10';
 
-export function Header({ tab, onPage }: { tab: Tab; onPage: boolean }) {
+export function Header(props: { tab: Tab; onPage: boolean; about: AppState['about'] | undefined }) {
+  const { tab, onPage } = props;
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background">
       {/* As wide as the page under it, on every address, so nothing in the bar moves. */}
@@ -49,6 +52,10 @@ export function Header({ tab, onPage }: { tab: Tab; onPage: boolean }) {
           ))}
         </nav>
         <ThemeSwitch />
+        {/* On a phone a page's way back needs the room. */}
+        <div className={cx('flex', onPage && 'max-sm:hidden')}>
+          <About about={props.about} />
+        </div>
       </div>
     </header>
   );

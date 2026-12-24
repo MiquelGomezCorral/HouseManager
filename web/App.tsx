@@ -15,7 +15,7 @@ export function App() {
 
   return (
     <>
-      <Header tab={tab} onPage={path.length > 0} />
+      <Header tab={tab} onPage={path.length > 0} about={state?.about} />
       <main className="mx-auto w-full max-w-page px-5 pt-4.5 pb-14 max-sm:px-3.5">
         {(unreachable || Boolean(state?.banners.length)) && (
           <div className="mb-3 grid gap-2">
