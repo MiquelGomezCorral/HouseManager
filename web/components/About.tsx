@@ -5,7 +5,7 @@ import type { AppState } from '@/server/routes.ts';
 import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 
-const CREATOR = 'Miquel Gómez';
+const CREATOR = { name: 'Miquel Gómez', site: 'https://miquelgc.net' };
 const OWNER = 'github.com/MiquelGomezCorral';
 const REPO = 'HouseManager';
 
@@ -28,7 +28,7 @@ export function About({ about }: { about: AppState['about'] | undefined }) {
   const facts: [string, ReactNode][] = [
     ['Version', about?.version ?? '…'],
     ['Hosted on', about?.host ?? '…'],
-    ['Created by', <Link href={`https://${OWNER}`}>{CREATOR}</Link>],
+    ['Created by', <Link href={CREATOR.site}>{CREATOR.name}</Link>],
     [
       'Source code',
       // On a narrow screen the address breaks after the owner, not inside a word.
