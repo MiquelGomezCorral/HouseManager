@@ -1,4 +1,5 @@
 // The About button of the top bar and the box it opens.
+import { GithubLogoIcon } from '@phosphor-icons/react/GithubLogo';
 import { InfoIcon } from '@phosphor-icons/react/Info';
 import { type ReactNode, useState } from 'react';
 import type { AppState } from '@/server/routes.ts';
@@ -6,7 +7,7 @@ import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 
 const CREATOR = { name: 'Miquel Gómez', site: 'https://miquelgc.net' };
-const OWNER = 'github.com/MiquelGomezCorral';
+const OWNER = 'MiquelGomezCorral';
 const REPO = 'HouseManager';
 
 function Link({ href, children }: { href: string; children: ReactNode }) {
@@ -32,8 +33,9 @@ export function About({ about }: { about: AppState['about'] | undefined }) {
     [
       'Source code',
       // On a narrow screen the address breaks after the owner, not inside a word.
-      <Link href={`https://${OWNER}/${REPO}`}>
-        {OWNER}/<wbr />
+      <Link href={`https://github.com/${OWNER}/${REPO}`}>
+        <GithubLogoIcon aria-hidden weight="fill" className="me-1 inline size-4.25 align-[-0.2em]" />
+        <span className="sr-only">GitHub </span>@{OWNER}/<wbr />
         {REPO}
       </Link>,
     ],
