@@ -13,6 +13,7 @@ import {
   listPanel,
   listSurface,
   tile,
+  tileCheck,
   tileGrid,
   tileRow,
 } from '@/web/constants/listLook.ts';
@@ -142,9 +143,7 @@ export function AutocompleteField({
                                 className={tile}
                               >
                                 {item.value}
-                                {chosen && (
-                                  <CheckIcon aria-label="Chosen" className="absolute top-0.5 right-0.5 size-3" />
-                                )}
+                                {chosen && <CheckIcon aria-label="Chosen" className={tileCheck} />}
                               </Autocomplete.Item>
                             );
                           })}

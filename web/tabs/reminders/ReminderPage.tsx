@@ -18,7 +18,7 @@ import { ScheduleGroup } from './page/ScheduleGroup.tsx';
 import { dayOf, whenWords } from './words.ts';
 
 // The server's refusals that belong to a field, by their code.
-const FIELDS = ['name', 'message', 'days', 'n', 'startDate', 'day', 'time'];
+const FIELDS = ['name', 'message', 'days', 'n', 'startDate', 'time'];
 const PAGE_FAULTS = ['page', 'not_shared', 'archived', 'refused'];
 
 /** Mounted while open, so each opening starts clean. Without a reminder it makes a new one. */
@@ -65,9 +65,10 @@ export function ReminderPage(props: {
   // A refused field gets the focus, and its words come into view with it.
   useEffect(() => {
     if (!failure || ![...FIELDS, ...PAGE_FAULTS].includes(failure.code ?? '')) return;
-    const input = form.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], fieldset[aria-describedby] input',
-    );
+    // The refused days first: a page that Notion does not find is marked too, and comes before them.
+    const input =
+      form.current?.querySelector<HTMLElement>('[data-refused]') ??
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"], fieldset[aria-describedby] input');
     input?.focus();
     (input?.closest('fieldset') ?? input?.parentElement)?.scrollIntoView({ block: 'nearest' });
   }, [failure]);

@@ -22,6 +22,7 @@ import {
   type ReminderConfig,
   type ReminderJournal,
   type ReminderSecrets,
+  upgradeReminders,
 } from './reminders-types.ts';
 import { isNullableString, isRecord } from './validate.ts';
 
@@ -148,7 +149,7 @@ async function load<T>(
   isShape: (value: unknown) => boolean,
   empty: T,
   banners: string[],
-  mode = 0o666,
+  { mode = 0o666, upgrade }: { mode?: number; upgrade?: (value: unknown) => void } = {},
 ): Promise<{ store: Store<T>; damaged: boolean }> {
   const file = path.join(folder, name);
   const opened = (value: T, damaged = false) => ({
@@ -166,6 +167,7 @@ async function load<T>(
 
   try {
     const value: unknown = JSON.parse(text);
+    upgrade?.(value);
     if (isShape(value)) return opened(value as T);
   } catch {
     // Not JSON: handled below like any other damaged file.
@@ -197,6 +199,7 @@ export async function openData(folder: string): Promise<void> {
     isConfig,
     { version: 1, ...emptyDeviceConfig(), ...emptyReminderConfig() },
     banners,
+    { upgrade: upgradeReminders },
   );
   const history = await load<History>(
     folder,
@@ -212,14 +215,9 @@ export async function openData(folder: string): Promise<void> {
     { version: 1, resetAt: null, ...emptyDeviceJournal(), ...emptyReminderJournal() },
     banners,
   );
-  const secrets = await load<ReminderSecrets>(
-    folder,
-    'secrets.json',
-    isSecrets,
-    emptyReminderSecrets(),
-    banners,
-    0o600,
-  );
+  const secrets = await load<ReminderSecrets>(folder, 'secrets.json', isSecrets, emptyReminderSecrets(), banners, {
+    mode: 0o600,
+  });
 
   if (journal.damaged) {
     // Written at once: after a restart, nothing due before this moment may run (P8).

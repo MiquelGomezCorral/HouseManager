@@ -4,13 +4,14 @@ import type { ReminderSchedule } from '@/server/reminders-types.ts';
 import { weekdayWords } from '@/web/functions/weekdayWords.ts';
 
 const timeZone = 'Europe/Madrid';
+const listed = new Intl.ListFormat('en-GB');
 
 export function scheduleWords(schedule: ReminderSchedule): string {
   const days =
     schedule.kind === 'weekdays'
       ? weekdayWords(schedule.days)
       : schedule.kind === 'monthly'
-        ? `Monthly, day ${schedule.day}`
+        ? `Monthly, ${schedule.days.length === 1 ? 'day' : 'days'} ${listed.format(schedule.days.map(String))}`
         : schedule.n === 1
           ? 'Every day'
           : `Every ${schedule.n} days`;

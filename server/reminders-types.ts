@@ -2,6 +2,7 @@
 import {
   isArrayOf,
   isId,
+  isMonthDays,
   isNullableString,
   isRecord,
   isRecordOf,
@@ -18,7 +19,7 @@ export const DAYS_MAX = 999;
 export type ReminderSchedule =
   | { kind: 'weekdays'; days: number[]; time: string }
   | { kind: 'everyNDays'; n: number; startDate: string; time: string }
-  | { kind: 'monthly'; day: number; time: string };
+  | { kind: 'monthly'; days: number[]; time: string };
 
 export type Reminder = {
   id: string;
@@ -94,8 +95,18 @@ const isSchedule = (value: unknown): value is ReminderSchedule => {
   if (!isRecord(value) || !isTime(value.time)) return false;
   if (value.kind === 'weekdays') return isWeekdays(value.days);
   if (value.kind === 'everyNDays') return Number.isInteger(value.n) && isString(value.startDate);
-  return value.kind === 'monthly' && Number.isInteger(value.day);
+  return value.kind === 'monthly' && isMonthDays(value.days);
 };
+
+/** Up to version 1.0.7 a monthly schedule held one "day": it becomes "days", in place. */
+export function upgradeReminders(config: unknown): void {
+  if (!isRecord(config) || !isArrayOf(config.reminders, isRecord)) return;
+  for (const reminder of config.reminders) {
+    const { schedule } = reminder;
+    if (!isRecord(schedule) || schedule.kind !== 'monthly' || schedule.day === undefined) continue;
+    reminder.schedule = { kind: schedule.kind, days: [schedule.day], time: schedule.time };
+  }
+}
 
 const isReminder = (value: unknown): value is Reminder =>
   isRecord(value) &&

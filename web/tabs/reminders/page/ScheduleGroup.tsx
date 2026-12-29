@@ -6,6 +6,7 @@ import { Segmented } from '@/web/components/Segmented.tsx';
 import { WeekdayPicker } from '@/web/components/WeekdayPicker.tsx';
 import { cx } from '@/web/functions/cx.ts';
 import type { Draft } from './draft.ts';
+import { MonthDayPicker } from './MonthDayPicker.tsx';
 
 const KINDS = [
   { value: 'weekdays', label: 'Weekdays' },
@@ -21,12 +22,14 @@ export function ScheduleGroup(props: {
   set: (change: Partial<Draft>) => void;
   /** Why saving refused a field, by the field's name. */
   fieldError: (field: string) => string | undefined;
-  /** A pick from the number list is typing, too, and tells the form nothing by itself. */
+  /** A pick from the number list or of a day of the month tells the form nothing by itself. */
   picked: () => void;
   /** When a saved reminder is sent next, under its fields. */
   next?: string;
 }) {
   const { draft, set, fieldError, picked } = props;
+  // Weekdays and days of the month are both refused as "days".
+  const monthError = draft.kind === 'monthly' ? fieldError('days') : undefined;
 
   return (
     <Group id="schedule" title="When to send" help="How often it repeats and at what time.">
@@ -43,7 +46,7 @@ export function ScheduleGroup(props: {
               required
               value={draft.days}
               onChange={(days) => set({ days })}
-              error={fieldError('days')}
+              error={draft.kind === 'weekdays' ? fieldError('days') : undefined}
             />
           </div>
           {/* Side by side on a phone too: stacked, they would make the cell twice as tall. */}
@@ -82,24 +85,24 @@ export function ScheduleGroup(props: {
             {/* The explanation stands beside the label and the input, no taller than both, so
                 the three kinds stay one height. In a narrow group it goes under the input and
                 takes no room while another kind is chosen. */}
-            <TextField
-              className="@min-[28rem]:grid @min-[28rem]:grid-cols-[8rem_minmax(0,1fr)] @min-[28rem]:grid-rows-[auto_1fr] @min-[28rem]:gap-x-4 @min-[48rem]:grid-cols-2 @min-[28rem]:[&>input]:col-start-1 @min-[28rem]:[&>label]:col-start-1"
+            <MonthDayPicker
+              className="@min-[28rem]:grid @min-[28rem]:grid-cols-[11rem_minmax(0,1fr)] @min-[28rem]:grid-rows-[auto_1fr] @min-[28rem]:gap-x-4 @min-[48rem]:grid-cols-2 @min-[28rem]:[&>button]:col-start-1 @min-[28rem]:[&>label]:col-start-1"
               noteClassName={cx(
                 'max-w-[58ch] leading-4.5 @min-[28rem]:col-start-2 @min-[28rem]:mt-0! @min-[28rem]:self-center',
                 // A refusal is one line, level with the input.
-                fieldError('day')
-                  ? '@min-[28rem]:row-start-2'
-                  : '@min-[28rem]:row-span-2 @min-[28rem]:row-start-1',
+                monthError ? '@min-[28rem]:row-start-2' : '@min-[28rem]:row-span-2 @min-[28rem]:row-start-1',
                 draft.kind !== 'monthly' && 'hidden',
               )}
-              label="Day of the month"
+              label="Days of the month"
               required
               hint="Days 29, 30 and 31 do not exist in every month. In a shorter month the reminder goes out on that month's last day: day 31 is sent on 30 April and on 28 February (29 in a leap year)."
-              placeholder="For example 15"
-              inputMode="numeric"
-              value={draft.day}
-              onChange={(event) => set({ day: event.target.value })}
-              error={fieldError('day')}
+              placeholder="For example 1, 15"
+              value={draft.monthDays}
+              onChange={(monthDays) => {
+                picked();
+                set({ monthDays });
+              }}
+              error={monthError}
             />
           </div>
         </div>

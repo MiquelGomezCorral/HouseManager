@@ -84,7 +84,7 @@ export function ReminderRow(props: {
       title={reminder.name}
       description={
         <span className="flex">
-          <span className="max-w-7/10 shrink-0 overflow-hidden text-ellipsis whitespace-pre">
+          <span title={schedule} className="max-w-7/10 shrink-0 overflow-hidden text-ellipsis whitespace-pre">
             {/* A long schedule leaves the page name some room. */}
             {schedule} ·{' '}
           </span>

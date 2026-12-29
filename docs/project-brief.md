@@ -233,7 +233,7 @@ Decided in the build plan (reviewed by two critics, then amended with the owner'
 | D3 | Which Notion action | Settled by a live test with the owner (2026-12-23): the app adds one line to the page that mentions him, followed by the message. Only that reached his Notion inbox and his phone; comments, with or without a mention, did not notify. The app removes its line when it sends the next reminder for that page or after 24 hours, whichever comes first; removing the line does not cancel the notification. |
 | D4 | Who is notified | The person who gave the Notion key, for every reminder. No dropdown per reminder. |
 | D5 | Columns of the plants table | The owner removes the unneeded columns himself. Agents do not change the table's columns. |
-| D6 | Schedule types | Weekdays, every N days, and a day of the month, each with a time |
+| D6 | Schedule types | Weekdays, every N days, and one or more days of the month, each with a time |
 | D7 | Missed reminders | Send the latest missed one if under 24 hours late, skip older ones |
 | D8 | React 19 or Preact | React 19 |
 | D9 | Devices with power buttons | Only the dual-boot server for now, since no other device is there to test. The Pi gets a turn-off button (R16). New: power schedules (R15). |

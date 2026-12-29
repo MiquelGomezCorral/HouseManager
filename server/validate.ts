@@ -29,11 +29,16 @@ export const isDate = (value: unknown): value is string =>
   // "2026-02-30" rolls over or is refused, so it does not come back the same.
   new Date(`${value}T00:00:00Z`).toJSON()?.startsWith(value) === true;
 
-/** Distinct weekdays, 1 (Monday) to 7. */
-export const isWeekdays = (value: unknown): value is number[] =>
+const areDays = (value: unknown, max: number): value is number[] =>
   Array.isArray(value) &&
-  value.every((day) => Number.isInteger(day) && day >= 1 && day <= 7) &&
+  value.every((day) => Number.isInteger(day) && day >= 1 && day <= max) &&
   new Set(value).size === value.length;
+
+/** Distinct weekdays, 1 (Monday) to 7. */
+export const isWeekdays = (value: unknown): value is number[] => areDays(value, 7);
+
+/** At least one day of the month, distinct, 1 to 31. */
+export const isMonthDays = (value: unknown): value is number[] => areDays(value, 31) && value.length > 0;
 
 type IdPrefix = 'd' | 's' | 'r';
 

@@ -22,7 +22,7 @@ function upcoming(schedule: ReminderSchedule, after: string, count: number): str
 const dates = (values: string[]) => values.map((value) => value.slice(0, 10));
 
 test('day 31 falls on the last day of a shorter month, over a year end', () => {
-  const monthly: ReminderSchedule = { kind: 'monthly', day: 31, time: '10:00' };
+  const monthly: ReminderSchedule = { kind: 'monthly', days: [31], time: '10:00' };
   assert.deepEqual(dates(upcoming(monthly, '2026-11-01T00:00:00', 6)), [
     '2026-11-30',
     '2026-12-31',
@@ -32,6 +32,18 @@ test('day 31 falls on the last day of a shorter month, over a year end', () => {
     '2027-04-30',
   ]);
   assert.deepEqual(dates(upcoming(monthly, '2028-02-01T00:00:00', 1)), ['2028-02-29']);
+});
+
+test('several days of a month each send, and two that land on one date send once', () => {
+  const monthly: ReminderSchedule = { kind: 'monthly', days: [1, 30, 31], time: '10:00' };
+  assert.deepEqual(dates(upcoming(monthly, '2027-03-15T00:00:00', 6)), [
+    '2027-03-30',
+    '2027-03-31',
+    '2027-04-01',
+    '2027-04-30',
+    '2027-05-01',
+    '2027-05-30',
+  ]);
 });
 
 test('weekdays cross a year end', () => {

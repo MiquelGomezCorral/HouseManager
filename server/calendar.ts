@@ -26,9 +26,9 @@ function isDueOn(schedule: ReminderSchedule, day: number): boolean {
     const since = day - parseDay(schedule.startDate);
     return since >= 0 && since % schedule.n === 0;
   }
-  // In a month shorter than the chosen day, its last day.
+  // In a month shorter than a chosen day, its last day.
   const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  return date.getUTCDate() === Math.min(schedule.day, last);
+  return schedule.days.some((chosen) => date.getUTCDate() === Math.min(chosen, last));
 }
 
 function occurrence(schedule: ReminderSchedule, day: number): Occurrence {

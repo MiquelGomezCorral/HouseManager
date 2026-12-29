@@ -7,6 +7,12 @@ import { cx } from '@/web/functions/cx.ts';
 import { controlClass, Field, type FieldText } from './Field.tsx';
 import { listEntry, listGrid, listLayer, listPanel } from '@/web/constants/listLook.ts';
 
+/** The closed field. Shared with the picker of the days of the month. */
+export const pickerClass = cx(
+  controlClass,
+  'flex cursor-pointer items-center justify-between gap-2 text-left disabled:cursor-default data-placeholder:text-muted',
+);
+
 /** The same size in the closed field and in the list. */
 const OptionIcon = ({ icon }: { icon: ReactNode }) =>
   icon && (
@@ -58,15 +64,7 @@ export function SelectField({
           value={value || null}
           onValueChange={(next) => next !== null && onValueChange(next)}
         >
-          <Select.Trigger
-            {...trigger}
-            {...links}
-            ref={setButton}
-            className={cx(
-              controlClass,
-              'flex cursor-pointer items-center justify-between gap-2 text-left disabled:cursor-default data-placeholder:text-muted',
-            )}
-          >
+          <Select.Trigger {...trigger} {...links} ref={setButton} className={pickerClass}>
             <OptionIcon icon={options.find((option) => option.value === value)?.icon} />
             <Select.Value placeholder={placeholder} className="me-auto min-w-0 truncate" />
             <CaretDownIcon aria-hidden className="size-3.75 shrink-0 text-muted" />

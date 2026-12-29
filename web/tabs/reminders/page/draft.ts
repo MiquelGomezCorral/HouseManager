@@ -9,7 +9,7 @@ export type Draft = {
   days: number[];
   n: string;
   startDate: string;
-  day: string;
+  monthDays: number[];
   time: string;
 };
 
@@ -23,13 +23,13 @@ export function draftOf(reminder: ReminderView | undefined, today: string): Draf
     days: schedule?.kind === 'weekdays' ? schedule.days : [],
     n: schedule?.kind === 'everyNDays' ? String(schedule.n) : '',
     startDate: schedule?.kind === 'everyNDays' ? schedule.startDate : today,
-    day: schedule?.kind === 'monthly' ? String(schedule.day) : '',
+    monthDays: schedule?.kind === 'monthly' ? schedule.days : [],
     time: schedule?.time ?? '09:00',
   };
 }
 
-export function scheduleOf({ kind, days, n, startDate, day, time }: Draft): ReminderSchedule {
+export function scheduleOf({ kind, days, n, startDate, monthDays, time }: Draft): ReminderSchedule {
   if (kind === 'weekdays') return { kind, days, time };
   if (kind === 'everyNDays') return { kind, n: Number(n), startDate, time };
-  return { kind, day: Number(day), time };
+  return { kind, days: monthDays, time };
 }

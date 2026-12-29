@@ -1,7 +1,7 @@
 // Checks what the browser sends for a reminder. Every refusal names its field.
 import { HttpError } from './http.ts';
 import { DAYS_MAX, MESSAGE_MAX, NAME_MAX, type ReminderSchedule } from './reminders-types.ts';
-import { isDate, isRecord, isString, isTime, isWeekdays } from './validate.ts';
+import { isDate, isMonthDays, isRecord, isString, isTime, isWeekdays } from './validate.ts';
 
 export const NOT_A_PAGE = 'Notion page: paste the link or the ID of a page.';
 
@@ -47,8 +47,8 @@ function schedule(value: unknown): ReminderSchedule {
     if (!isDate(startDate)) throw refuse('startDate', 'Start date: enter a real date.');
     return { kind, n, startDate, time };
   }
-  if (!isBetween(given.day, 1, 31)) throw refuse('day', 'Day of the month: enter a day from 1 to 31.');
-  return { kind, day: given.day, time };
+  if (!isMonthDays(given.days)) throw refuse('days', 'Days of the month: choose at least one.');
+  return { kind, days: given.days.toSorted((a, b) => a - b), time };
 }
 
 /** With `complete`, every field a new reminder needs must be there. */
