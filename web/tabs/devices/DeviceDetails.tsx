@@ -29,8 +29,11 @@ function Part(props: { title: string; note?: ReactNode; children: ReactNode }) {
 }
 
 // One grid for the whole table, so every column, the last one too, starts at one x in each row.
-const table =
-  'grid grid-cols-[0.625rem_5rem_minmax(0,1fr)_auto] content-start gap-x-2 gap-y-0.5 rounded-control bg-inset px-3 py-2 text-small';
+const table = 'grid content-start gap-x-2 gap-y-0.5 rounded-control bg-inset px-3 py-2 text-small';
+// A long system name takes the room it needs and shares what is short with its address.
+// Room to spare goes to the address column, which keeps the state at the right edge.
+const systemColumns = 'grid-cols-[0.625rem_minmax(5rem,max-content)_minmax(2rem,auto)_max-content]';
+const connectionColumns = 'grid-cols-[0.625rem_5rem_minmax(0,1fr)_auto]';
 const tableRow = 'col-span-full grid min-h-6 grid-cols-subgrid items-center';
 
 const SYSTEM_STATES: Record<SystemState, { word: string; dot: Status; look: string }> = {
@@ -43,7 +46,7 @@ const SYSTEM_STATES: Record<SystemState, { word: string; dot: Status; look: stri
 function Systems({ device }: { device: DeviceView }) {
   const { systems } = device;
   return (
-    <ul className={table}>
+    <ul className={cx(table, systemColumns)}>
       {systems.map((system, index) => {
         const { word, dot, look } = SYSTEM_STATES[device.systemStates[system.id] ?? 'checking'];
         const name = systemName(system, systems);
@@ -51,7 +54,7 @@ function Systems({ device }: { device: DeviceView }) {
         return (
           <li key={system.id} className={tableRow}>
             <StatusDot status={dot} small />
-            <span className="truncate font-strong" title={name}>
+            <span className="truncate pr-2 font-strong" title={name}>
               {name}
             </span>
             <span className="truncate text-muted" title={address}>
@@ -67,7 +70,7 @@ function Systems({ device }: { device: DeviceView }) {
 
 function Connections({ device, now }: { device: DeviceView; now: number }) {
   return (
-    <ul className={table}>
+    <ul className={cx(table, connectionColumns)}>
       {connections(device).map((connection) => (
         <li key={connection.key} className={tableRow}>
           <StatusDot status={DOTS[connection.status]} small />
