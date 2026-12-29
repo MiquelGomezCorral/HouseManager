@@ -78,18 +78,19 @@ const ID = /(?:^|-)([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 
 /** The page id in a pasted link or id, as 32 hex digits. The link is never fetched. */
 export function parsePageRef(ref: string): string | null {
-  let candidate = ref.trim();
-  if (candidate.includes('/')) {
+  let candidates = [ref.trim()];
+  if (ref.includes('/')) {
     try {
       // Not URL.parse: the form runs this in the browser too, and older ones lack it.
-      const url = new URL(candidate.includes('://') ? candidate : `https://${candidate}`);
-      // A page opened over a database view is named by "p"; the path is then the database.
-      candidate = url.searchParams.get('p') ?? url.pathname.split('/').findLast(Boolean) ?? '';
+      const url = new URL(ref.includes('://') ? ref : `https://${ref.trim()}`);
+      // A page opened over a database or another page is named by "p"; the path is the one under it.
+      candidates = [url.searchParams.get('p') ?? '', url.pathname.split('/').findLast(Boolean) ?? ''];
     } catch {
       return null;
     }
   }
-  return ID.exec(candidate)?.[1]?.replaceAll('-', '').toLowerCase() ?? null;
+  const id = candidates.map((candidate) => ID.exec(candidate)?.[1]).find(Boolean);
+  return id?.replaceAll('-', '').toLowerCase() ?? null;
 }
 
 /** Checks the key and returns the name of its workspace. */
